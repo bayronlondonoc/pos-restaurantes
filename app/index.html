@@ -2,9 +2,15 @@
 <html lang="es-CO">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mise POS</title>
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B241C">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='5' width='28' height='22' rx='6' fill='%23143A2E'/%3E%3Crect x='6' y='9' width='9' height='14' rx='2.5' fill='%237CE0A6'/%3E%3Crect x='18' y='9' width='8' height='5.5' rx='2' fill='%23F5B83D'/%3E%3Crect x='18' y='17.5' width='8' height='5.5' rx='2' fill='%23FF6B4E'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Permanent+Marker&display=swap" rel="stylesheet">
@@ -24,17 +30,22 @@
     <button class="ni" data-a="go" data-id="inv" aria-label="Inventario"><svg viewBox="0 0 24 24"><path d="M3 6.5h18l-2 4.5H5z"/><path d="M3 13.5h18l-2 4.5H5z"/></svg><span class="lbl">Inventario</span></button>
     <button class="ni" data-a="go" data-id="pulso" aria-label="Pulso"><svg viewBox="0 0 24 24"><path d="M2.5 12.5h4.5l2.4-6 4.2 12 2.4-6h5.5"/></svg><span class="lbl">Pulso</span></button>
     <button class="ni" data-a="go" data-id="ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h4M13 17h7"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="10.5" cy="17" r="2.3"/></svg><span class="lbl">Ajustes</span></button>
-    <div class="navfoot"><b>Fogón Laureles</b>Restaurante y datos de ejemplo</div>
+    <div class="navfoot" id="navfoot"></div>
   </nav>
-  <header class="top" id="top"><div class="tctx"><h1>Salón</h1></div></header>
-  <main class="main" id="main"><section class="salon"><div class="fwrap"><p class="sub">Cargando el servicio…</p></div></section></main>
+  <header class="top" id="top"><div class="tctx"><h1>Mise</h1></div></header>
+  <main class="main" id="main"></main>
 </div>
+<div id="wz"></div>
 <div id="sheet"></div>
 <div id="co"></div>
 <div id="cmd"></div>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<input type="file" id="impf" accept="application/json,.json" hidden>
 <div class="boot" aria-hidden="true"><div><svg viewBox="0 0 32 32"><rect class="lg-t" x="2" y="5" width="28" height="22" rx="6"/><rect class="lg-a" x="6" y="9" width="9" height="14" rx="2.5"/><rect class="lg-b" x="18" y="9" width="8" height="5.5" rx="2"/><rect class="lg-c" x="18" y="17.5" width="8" height="5.5" rx="2"/></svg><b>mise</b></div></div>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="js/core.js"></script>
+<script src="js/views.js"></script>
+<script src="js/sheets.js"></script>
+<script src="js/setup.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>

@@ -1,0 +1,250 @@
+/* Mise POS: registro del restaurante y editores (carta, salón, equipo, cobro, datos e inventario). */
+'use strict';
+
+let ED = null, PASTE = null;
+const CAT_SUG = ['Entradas', 'Platos fuertes', 'Para compartir', 'Bebidas', 'Cócteles', 'Postres', 'Café', 'Adiciones'];
+const UNITS = ['und', 'porc.', 'kg', 'g', 'l', 'ml', 'botella', 'trago'];
+const stnFor = n => (/bebid|coctel|cafe|jugo|vino|cervez|licor|bar|trago|limonad|sodas?|gaseos/.test(norm(n)) ? 'bar' : /postre|ensalad|fri[ao]s?|helad/.test(norm(n)) ? 'fri' : 'cal');
+
+/* ---------- registro paso a paso ---------- */
+const WZ_STEPS = ['Restaurante', 'Carta', 'Salón', 'Equipo', 'Listo'];
+function renderWizard() {
+  document.body.classList.add('wzon');
+  if (!WZ) WZ = { step: 1, zs: null };
+  const host = $('#wz'), sc = host.querySelector('.wz'), top = sc ? sc.scrollTop : 0;
+  const ae = document.activeElement, aeId = ae && ae.id && host.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) ? ae.id : null;
+  let sel = null; try { if (aeId && ae.selectionStart != null) sel = [ae.selectionStart, ae.selectionEnd]; } catch (e) {}
+  const body = [wzRest, wzCarta, wzSalon, wzEquipo, wzListo][WZ.step - 1]();
+  host.innerHTML = `<div class="wz" id="wzs"><div class="wzin"><header class="wzh"><div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="lg-t" x="2" y="5" width="28" height="22" rx="6"/><rect class="lg-a" x="6" y="9" width="9" height="14" rx="2.5"/><rect class="lg-b" x="18" y="9" width="8" height="5.5" rx="2"/><rect class="lg-c" x="18" y="17.5" width="8" height="5.5" rx="2"/></svg><b>mise</b></div><ol class="wzsteps">${WZ_STEPS.map((s, i) => `<li${i + 1 === WZ.step ? ' aria-current="step"' : ''}${i + 1 < WZ.step ? ' class="ok"' : ''}><span>${s}</span></li>`).join('')}</ol></header><div class="wzc">${body}</div></div></div>`;
+  const nsc = host.querySelector('.wz'); if (nsc) nsc.scrollTop = top;
+  if (aeId) { const el = document.getElementById(aeId); if (el) { el.focus({ preventScroll: true }); try { if (sel) el.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
+}
+function wzGo(step) { WZ.step = clamp(step, 1, 5); const sc = $('#wzs'); renderWizard(); const nsc = $('#wzs'); if (nsc) nsc.scrollTop = 0; else if (sc) sc.scrollTop = 0; }
+const rField = (id, l, o = {}) => `<label class="fld${o.w ? ' w' : ''}"><span>${l}</span><input id="r-${id}" value="${esc(D.rest[id] || '')}" autocomplete="${o.ac || 'off'}"${o.type ? ` type="${o.type}"` : ''}${o.im ? ` inputmode="${o.im}"` : ''}${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}></label>`;
+const restFields = () => `<div class="wzg">${rField('name', 'Nombre del restaurante', { ac: 'organization', ph: 'Como aparece en tu letrero' })}${rField('owner', 'Tu nombre', { ac: 'name' })}${rField('phone', 'Celular', { type: 'tel', im: 'tel', ac: 'tel', ph: '300 000 0000' })}${rField('email', 'Correo (opcional)', { type: 'email', ac: 'email' })}${rField('nit', 'NIT (opcional)', { im: 'numeric' })}${rField('city', 'Ciudad', { ac: 'address-level2' })}${rField('addr', 'Dirección (opcional)', { w: 1, ac: 'street-address' })}</div>`;
+const rc = (name, val, cur, t, s) => `<label class="rc"><input type="radio" name="${name}" value="${val}"${cur === val ? ' checked' : ''}><b>${t}</b><small>${s}</small></label>`;
+const sw = (name, on, t, s) => `<label class="sw"><span><b>${t}</b><small>${s}</small></span><input type="checkbox" name="${name}"${on ? ' checked' : ''}></label>`;
+const taxFields = () => `${rc('tax', 'inc', D.settings.tax, 'Impoconsumo 8%', 'Restaurantes y bares. El precio de la carta lo incluye y la cuenta lo muestra aparte.')}${rc('tax', 'iva', D.settings.tax, 'IVA 19%', 'Franquicias de restaurantes.')}${rc('tax', 'none', D.settings.tax, 'No responsable', 'Negocios por debajo del tope de ingresos que fija la ley.')}`;
+function wzRest() {
+  return `<h1 class="wzt">Registra tu restaurante</h1><p class="wzl">Con esto armamos tu Mise: tu carta, tus mesas y tu equipo. Toma unos minutos y todo se puede cambiar después.</p>
+  ${restFields()}
+  <fieldset class="fs"><legend>¿Qué impuesto cobras?</legend>${taxFields()}</fieldset>
+  <div class="wzact"><button class="btn gh" data-a="impgo">Restaurar una copia</button><button class="btn pri" data-a="wznext">Continuar</button></div>`;
+}
+function wzCarta() {
+  const n = prodList().length;
+  return `<h1 class="wzt">Tu carta</h1><p class="wzl">Crea tus categorías y escribe tus platos con su precio. Después le agregas a cada plato sus opciones, alérgenos y receta.</p>
+  ${edCarta('wz')}
+  <div class="wzact"><button class="btn gh" data-a="wzback">Atrás</button><button class="btn pri" data-a="wznext">${n ? 'Continuar' : 'Seguir sin platos'}</button></div>`;
+}
+function zsFromState() {
+  const zs = zoneList().map(z => { const ts = tableList(z.id), seats = ts.map(t => (SH[t.shape] || SH.q4).seats), mode = seats.sort((a, b) => seats.filter(x => x === b).length - seats.filter(x => x === a).length)[0] || 4; return { n: z.n, kind: z.kind, cnt: ts.length, seats: z.kind === 'barra' ? 1 : mode }; });
+  return zs.length ? zs : [{ n: 'Salón', kind: 'mesas', cnt: 8, seats: 4 }];
+}
+function wzSalon() {
+  if (!WZ.zs) WZ.zs = zsFromState();
+  const tot = sum(WZ.zs.filter(z => z.kind === 'mesas'), z => z.cnt), bar = sum(WZ.zs.filter(z => z.kind === 'barra'), z => z.cnt);
+  return `<h1 class="wzt">Tu salón</h1><p class="wzl">Dinos cuántas mesas tienes en cada zona. Armamos el plano y después lo acomodas arrastrando las mesas.</p>
+  <div class="zsl">${WZ.zs.map((z, i) => `<div class="zrow"><label class="fld"><span>Zona</span><input id="zs-n-${i}" data-zs="${i}" value="${esc(z.n)}" autocomplete="off"></label>
+    <div class="fld"><span>Tipo</span><div class="seg"><button data-a="zskind" data-id="${i}" data-k="mesas" aria-pressed="${z.kind === 'mesas'}">Mesas</button><button data-a="zskind" data-id="${i}" data-k="barra" aria-pressed="${z.kind === 'barra'}">Barra</button></div></div>
+    <div class="fld"><span>${z.kind === 'barra' ? 'Puestos' : 'Mesas'}</span><div class="stp"><button data-a="zscnt" data-id="${i}" data-d="-1" aria-label="Menos">−</button><b class="num">${z.cnt}</b><button data-a="zscnt" data-id="${i}" data-d="1" aria-label="Más">+</button></div></div>
+    ${z.kind === 'mesas' ? `<div class="fld"><span>Puestos por mesa</span><div class="chips">${[2, 4, 6, 8].map(s => `<button data-a="zsseat" data-id="${i}" data-s="${s}" aria-pressed="${z.seats === s}">${s}</button>`).join('')}</div></div>` : '<div></div>'}
+    ${WZ.zs.length > 1 ? `<button class="x" data-a="zsdel" data-id="${i}" aria-label="Quitar la zona ${esc(z.n)}">×</button>` : ''}</div>`).join('')}</div>
+  <div class="acts"><button class="btn gh" data-a="zsadd">Agregar zona</button></div>
+  <p class="fine">${tot} ${plural(tot, 'mesa', 'mesas')}${bar ? ` y ${bar} ${plural(bar, 'puesto', 'puestos')} de barra` : ''}. Puedes cambiar el número de puestos de cada mesa después, en Ajustes.</p>
+  <div class="wzact"><button class="btn gh" data-a="wzback">Atrás</button><button class="btn pri" data-a="wznext">Crear el salón y continuar</button></div>`;
+}
+function buildSalon(zs) {
+  vals(D.tables).forEach(t => { if (t.zone !== '_ped' && !live(t)) delete D.tables[t.id]; });
+  Object.keys(D.zones).forEach(k => { if (!tableList(k).length) delete D.zones[k]; });
+  let num = 1;
+  zs.forEach((s, i) => {
+    const id = 'z' + uid(); D.zones[id] = { id, n: s.n.trim() || `Zona ${i + 1}`, kind: s.kind, o: i + 1 };
+    for (let k = 0; k < s.cnt; k++) addTable(id, s.kind === 'barra' ? 1 : s.seats, s.kind === 'barra' ? `B${k + 1}` : String(num++));
+    layoutZone(id);
+  });
+  U.zone = null;
+}
+function wzEquipo() {
+  return `<h1 class="wzt">Tu equipo</h1><p class="wzl">Agrega a quienes atienden mesas. Así cada mesa, venta y propina queda con su nombre.</p>
+  ${edEquipo('wz')}
+  <div class="wzact"><button class="btn gh" data-a="wzback">Atrás</button><button class="btn pri" data-a="wznext">${staffList().length ? 'Continuar' : 'Seguir sin meseros'}</button></div>`;
+}
+function wzListo() {
+  const np = prodList().length, nc = catList().length, nt = tableList().length, nz = zoneList().length, ns = staffList().length;
+  return `<h1 class="wzt">Todo listo en ${esc(D.rest.name || 'tu restaurante')}</h1><p class="wzl">Esto es lo que armamos. Todo se puede cambiar en Ajustes.</p>
+  <ul class="wzsum"><li><b>${np} ${plural(np, 'plato', 'platos')}</b><span>en ${nc} ${plural(nc, 'categoría', 'categorías')}</span></li><li><b>${nt} ${plural(nt, 'mesa', 'mesas')}</b><span>en ${nz} ${plural(nz, 'zona', 'zonas')}</span></li><li><b>${ns} ${plural(ns, 'mesero', 'meseros')}</b><span>${ns ? esc(list(staffList().map(s => s.n))) : 'Puedes agregarlos después'}</span></li></ul>
+  <div class="wznote"><h3>Antes de empezar</h3><p>Los comprobantes que imprime Mise son internos. Sigue emitiendo tu facturación electrónica como lo haces hoy, hasta que Mise se conecte con un proveedor autorizado por la DIAN.</p><p>${SYNC.mode === 'local' ? 'Por ahora los datos se guardan en este equipo. En Ajustes, en Datos, puedes descargar una copia cuando quieras.' : 'Tus datos se guardan en línea y se sincronizan entre los equipos del restaurante.'}</p></div>
+  <div class="wzact"><button class="btn gh" data-a="wzback">Atrás</button><button class="btn pri" data-a="wzdone">Empezar a usar Mise</button></div>`;
+}
+
+/* ---------- editores ---------- */
+function edRest() {
+  return `<div class="ajf">${restFields()}<div class="acts"><button class="btn pri" data-a="ajrest">Guardar cambios</button></div></div>`;
+}
+function edCobro() {
+  const s = D.settings, hrs = range(0, 23);
+  return `<form class="ajf" id="ajf" autocomplete="off">
+  <fieldset class="fs"><legend>Impuesto en la cuenta</legend>${taxFields()}</fieldset>
+  <fieldset class="fs"><legend>Propina sugerida</legend><div class="range"><input type="range" id="tipr" min="0" max="10" step="1" value="${s.tip}" aria-label="Porcentaje de propina sugerida"><b class="num" id="tipv">${s.tip}%</b></div><p class="sub">La ley permite sugerir hasta el 10% y el cliente decide si la paga. Mise pregunta antes de cobrar y guarda la respuesta.</p></fieldset>
+  <fieldset class="fs"><legend>Horario</legend><div class="row3"><label class="fld"><span>Abre</span><select id="s-open">${hrs.map(h => `<option value="${h}"${s.open === h ? ' selected' : ''}>${hourLbl(h)}</option>`).join('')}</select></label><label class="fld"><span>Cierra</span><select id="s-close">${hrs.map(h => `<option value="${h}"${s.close === h ? ' selected' : ''}>${hourLbl(h)}</option>`).join('')}</select></label></div><p class="sub">Se usa para el gráfico de ventas del día y para avisar qué insumos se acaban antes del cierre.</p></fieldset>
+  <fieldset class="fs"><legend>Caja</legend><div class="row3"><label class="fld"><span>Base de caja</span><input id="s-base" inputmode="numeric" value="${s.cashBase ? grp(s.cashBase) : ''}" placeholder="Ej.: 200.000"></label><label class="fld"><span>Llave Bre-B</span><input id="s-breb" value="${esc(s.breb)}" placeholder="Ej.: @mirestaurante o tu celular"></label></div><p class="sub">La base es el efectivo con el que abres el cajón. La llave Bre-B se muestra al cobrar para que el cliente te pague desde su banco.</p></fieldset>
+  <fieldset class="fs"><legend>Operación</legend>${sw('sound', s.sound, 'Sonidos', 'Aviso cuando llegan comandas, platos listos y pagos.')}</fieldset></form>`;
+}
+function edCarta(ctx) {
+  const cs = catList(), sug = CAT_SUG.filter(n => !cs.some(c => norm(c.n) === norm(n)));
+  const cur = PASTE || (PASTE = { c: cs[0] ? cs[0].id : null, s: cs[0] ? stnFor(cs[0].n) : 'cal', t: '' });
+  if (!cat(cur.c) && cs[0]) { cur.c = cs[0].id; cur.s = stnFor(cs[0].n); }
+  const parsed = parseMenu(cur.t);
+  return `<div class="carta">
+  <div class="fld"><span>Categorías</span><div class="chips cats2">${cs.map(c => `<button data-a="catedit" data-id="${c.id}" style="--c:${c.c}"><i class="dot"></i>${esc(c.n)}<em class="cnt">${prodList(c.id).length}</em></button>`).join('')}${sug.slice(0, ctx === 'wz' ? 8 : 4).map(n => `<button class="sug" data-a="catsug" data-id="${esc(n)}">+ ${esc(n)}</button>`).join('')}<button class="sug" data-a="catnew">+ Otra</button></div></div>
+  ${cs.length ? `<div class="panel paste"><h3>Agregar platos</h3><div class="row3"><label class="fld"><span>Categoría</span><select id="pl-c">${cs.map(c => `<option value="${c.id}"${cur.c === c.id ? ' selected' : ''}>${esc(c.n)}</option>`).join('')}</select></label><label class="fld"><span>Sale por</span><select id="pl-s">${Object.entries(STN_L).map(([k, n]) => `<option value="${k}"${cur.s === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <label class="fld"><span>Un plato por línea, con su precio</span><textarea id="pl-t" rows="5" placeholder="Bandeja paisa, 32000&#10;Sancocho de gallina 28.000&#10;Limonada de coco $12.000">${esc(cur.t)}</textarea></label>
+    <div id="pl-prev" class="plprev">${pastePreview(parsed)}</div>
+    <div class="acts"><button class="btn pri" data-a="pladd" id="pladd"${parsed.ok.length ? '' : ' disabled'}>${parsed.ok.length ? `Agregar ${parsed.ok.length} ${plural(parsed.ok.length, 'plato', 'platos')}` : 'Agregar a la carta'}</button>${ctx === 'aj' ? '<button class="btn gh" data-a="prodnew">Agregar un plato con detalles</button>' : ''}</div></div>` : '<p class="sub">Empieza por crear una categoría, por ejemplo Platos fuertes.</p>'}
+  <div class="clist2">${cs.map(c => { const ps = prodList(c.id); return ps.length ? `<div class="cgrp"><h4 style="--c:${c.c}"><i class="dot"></i>${esc(c.n)}</h4><ul class="plist2">${ps.map(p => `<li><button class="prow" data-a="prodedit" data-id="${p.id}"><span class="pn">${esc(p.n)}</span><span class="pm">${esc(STN_L[p.s] || '')}${hasOpts(p) ? ', con opciones' : ''}${(p.al || []).length ? `, ${esc(p.al.join(', '))}` : ''}${hasRecipe(p.id) ? ', con receta' : ''}</span><b class="num">${cop(p.p)}</b></button></li>`).join('')}</ul></div>` : ''; }).join('')}</div></div>`;
+}
+function parseMenu(text) {
+  const ok = [], bad = [];
+  String(text || '').split(/\n+/).map(l => l.trim()).filter(Boolean).forEach(l => {
+    let m = l.match(/^(.*?)[\s,;:–—\-$]*\$?\s*(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(mil|k)?\s*(?:cop|pesos)?\s*$/i);
+    if (!m || !m[1].replace(/[\s,;:–—\-$]/g, '')) { bad.push(l); return; }
+    let p = +m[2].replace(/[.,]/g, ''); if (m[3] || p < 1000) p *= 1000;
+    const n = m[1].replace(/[\s,;:–—\-$]+$/, '').trim();
+    if (!n || p <= 0) bad.push(l); else ok.push({ n: cap(n), p });
+  });
+  return { ok, bad };
+}
+const pastePreview = pr => (!pr.ok.length && !pr.bad.length ? '<p class="fine">Ejemplo: “Bandeja paisa, 32000”. También sirve “32 mil”.</p>' : `${pr.ok.length ? `<p class="fine">Listos: ${esc(pr.ok.slice(0, 4).map(x => `${x.n} ${cop(x.p)}`).join(', '))}${pr.ok.length > 4 ? ` y ${pr.ok.length - 4} más` : ''}.</p>` : ''}${pr.bad.length ? `<p class="fine warn">Sin precio: ${esc(pr.bad.slice(0, 3).join(', '))}${pr.bad.length > 3 ? '…' : ''}</p>` : ''}`);
+function edSalon() {
+  const zs = zoneList();
+  return `<div class="ajf wide">${zs.length ? zs.map(z => { const ts = tableList(z.id); return `<div class="panel zpan"><div class="zph"><div><h3>${esc(z.n)}</h3><p class="sub">${z.kind === 'barra' ? `${ts.length} ${plural(ts.length, 'puesto', 'puestos')} de barra` : `${ts.length} ${plural(ts.length, 'mesa', 'mesas')}, ${sum(ts, t => (SH[t.shape] || SH.q4).seats)} puestos`}</p></div><div class="acts"><button class="btn gh sm" data-a="zoneedit" data-id="${z.id}">Renombrar</button><button class="btn gh sm" data-a="zonelay" data-id="${z.id}">Reacomodar plano</button></div></div>
+    <div class="chips">${ts.map(t => `<button data-a="tbledit" data-id="${t.id}"${live(t) ? ' class="busy"' : ''}>${z.kind === 'barra' ? esc(t.n) : `Mesa ${esc(t.n)}`}${z.kind === 'barra' ? '' : `<em class="seats">${(SH[t.shape] || SH.q4).seats}</em>`}</button>`).join('')}<button class="sug" data-a="tbladdz" data-id="${z.id}">+ ${z.kind === 'barra' ? 'Puesto' : 'Mesa'}</button></div></div>`; }).join('') : '<p class="sub">Aún no tienes zonas.</p>'}
+  <div class="acts"><button class="btn" data-a="zonenew">Agregar zona</button><button class="btn gh" data-a="go" data-id="salon">Ver el plano</button></div><p class="fine">En el salón, con Editar plano, arrastras las mesas a su lugar.</p></div>`;
+}
+function edEquipo() {
+  const ss = staffList();
+  return `<div class="ajf"><form class="addrow" id="stf" autocomplete="off"><label class="sr" for="st-n">Nombre</label><input id="st-n" placeholder="Nombre de quien atiende" maxlength="30"><button class="btn" type="submit">Agregar</button></form>
+  ${ss.length ? `<ul class="staff">${ss.map(s => `<li><span class="av">${esc(ini(s.n))}</span><b>${esc(s.n)}</b><button class="btn gh sm" data-a="stdel" data-id="${s.id}">Quitar</button></li>`).join('')}</ul>` : '<p class="sub">Todavía no hay nadie en el equipo.</p>'}</div>`;
+}
+function edDatos() {
+  const ns = vals(D.sales).length;
+  return `<div class="ajf"><fieldset class="fs"><legend>Dónde están tus datos</legend><p class="sub">${SYNC.mode === 'local' ? 'Por ahora todo se guarda en este navegador, en este equipo. Si borras los datos del navegador o cambias de equipo, se pierde. Descarga una copia con frecuencia.' : 'Tus datos se guardan en línea y se sincronizan entre los equipos del restaurante.'}</p></fieldset>
+  <fieldset class="fs"><legend>Copia de seguridad</legend><div class="sw"><span><b>Descargar una copia</b><small>Carta, mesas, equipo, clientes y ventas de los últimos días (${ns} ${plural(ns, 'venta', 'ventas')}).</small></span><button class="btn gh sm" type="button" data-a="expgo">Descargar</button></div><div class="sw"><span><b>Restaurar una copia</b><small>Reemplaza lo que hay en este equipo por la copia que elijas.</small></span><button class="btn gh sm" type="button" data-a="impgo">Elegir archivo</button></div></fieldset>
+  <fieldset class="fs"><legend>Empezar de cero</legend><div class="sw"><span><b>Borrar todo</b><small>Elimina el restaurante, la carta, las mesas, los clientes y las ventas de este equipo.</small></span><button class="btn bad sm" type="button" data-a="wipe">Borrar todo</button></div></fieldset></div>`;
+}
+
+/* ---------- formularios ---------- */
+function prodForm(id) {
+  const p = id && prod(id), cs = catList();
+  ED = { kind: 'prod', id: p ? p.id : null, n: p ? p.n : '', price: p ? String(p.p) : '', c: p ? p.c : (U.view === 'ajustes' && ED && ED.c) || (cs[0] && cs[0].id) || null, s: p ? p.s : 'cal', al: p ? [...(p.al || [])] : [], term: p ? !!p.term : false, sin: p ? (p.sin || []).join(', ') : '', ogN: p && p.og ? p.og.n || '' : '', ogO: p && p.og ? (p.og.opts || []).join(', ') : '', a: p ? (p.a || []).join(', ') : '', r: p ? Object.entries(p.r || {}).filter(([k]) => ingr(k) && !ingr(k).off).map(([k, q]) => ({ k, q: String(q) })) : [] };
+  if (!p && cat(ED.c)) ED.s = stnFor(cat(ED.c).n);
+  renderProdForm();
+}
+function edSync() {
+  if (!ED || ED.kind !== 'prod') return;
+  ED.n = fv('ep-n'); ED.price = String(money(fv('ep-p')) || ''); ED.sin = fv('ep-sin'); ED.ogN = fv('ep-ogn'); ED.ogO = fv('ep-ogo'); ED.a = fv('ep-a');
+  const tm = $('#ep-term'); if (tm) ED.term = tm.checked;
+  ED.r = ED.r.map((r, i) => ({ k: fv('ep-rk-' + i) || r.k, q: fv('ep-rq-' + i) }));
+}
+function renderProdForm() {
+  const cs = catList(), ig = ingList();
+  openSheet(`<h2 class="shh">${ED.id ? 'Editar plato' : 'Nuevo plato'}</h2>
+  <div class="row2"><label class="fld"><span>Nombre</span><input id="ep-n" value="${esc(ED.n)}" autocomplete="off" maxlength="60"></label><label class="fld"><span>Precio con impuesto</span><input id="ep-p" inputmode="numeric" value="${ED.price ? grp(+ED.price) : ''}" autocomplete="off" placeholder="32.000"></label></div>
+  <div class="fld"><span>Categoría</span><div class="chips">${cs.map(c => `<button data-a="edcat" data-id="${c.id}" aria-pressed="${ED.c === c.id}">${esc(c.n)}</button>`).join('')}</div></div>
+  <div class="fld"><span>Sale por</span><div class="chips">${Object.entries(STN_L).map(([k, n]) => `<button data-a="edstn" data-id="${k}" aria-pressed="${ED.s === k}">${n}</button>`).join('')}</div></div>
+  <div class="fld"><span>Alérgenos</span><div class="chips">${ALERG.map(a => `<button data-a="edal" data-id="${esc(a)}" aria-pressed="${ED.al.includes(a)}">${cap(a)}</button>`).join('')}</div></div>
+  <label class="sw"><span><b>Preguntar el término</b><small>Azul, medio, tres cuartos o bien asado.</small></span><input type="checkbox" id="ep-term"${ED.term ? ' checked' : ''}></label>
+  <div class="row2"><label class="fld"><span>Opción a elegir (opcional)</span><input id="ep-ogn" value="${esc(ED.ogN)}" placeholder="Ej.: Acompañante" autocomplete="off"></label><label class="fld"><span>Opciones, separadas por coma</span><input id="ep-ogo" value="${esc(ED.ogO)}" placeholder="Ej.: papa, arroz, ensalada" autocomplete="off"></label></div>
+  <label class="fld"><span>Lo que se puede quitar (opcional)</span><input id="ep-sin" value="${esc(ED.sin)}" placeholder="Ej.: cebolla, tomate" autocomplete="off"></label>
+  <label class="fld"><span>Otros nombres con que lo piden (opcional)</span><input id="ep-a" value="${esc(ED.a)}" placeholder="Ej.: la paisa, bandeja" autocomplete="off"></label>
+  <div class="fld"><span>Receta, para descontar inventario y calcular el costo</span>${ig.length ? `${ED.r.map((r, i) => `<div class="rrow"><select id="ep-rk-${i}" aria-label="Insumo">${ig.map(x => `<option value="${x.id}"${r.k === x.id ? ' selected' : ''}>${esc(x.n)} (${esc(x.u)})</option>`).join('')}</select><input id="ep-rq-${i}" inputmode="decimal" value="${esc(r.q)}" placeholder="Cantidad" aria-label="Cantidad"><button class="x" data-a="edrdel" data-id="${i}" aria-label="Quitar insumo">×</button></div>`).join('')}<div class="acts"><button class="btn gh sm" data-a="edradd">Agregar insumo a la receta</button></div>` : '<p class="fine">Primero agrega insumos en Inventario. Después vuelves aquí y armas la receta.</p>'}</div>
+  <div class="shact">${ED.id ? '<button class="btn gh" data-a="edpdel">Quitar de la carta</button>' : ''}<button class="btn gh" data-a="sclose">Cancelar</button><button class="btn pri" data-a="edpsave">Guardar plato</button></div>`, true);
+  if (!ED.n) setTimeout(() => { const i = $('#ep-n'); if (i) i.focus(); }, 40);
+}
+function catForm(id) {
+  const c = id && cat(id);
+  ED = { kind: 'cat', id: c ? c.id : null, n: c ? c.n : '', c: c ? c.c : PAL[catList().length % PAL.length] };
+  renderCatForm();
+}
+function renderCatForm() {
+  const n = ED.id ? prodList(ED.id).length : 0;
+  openSheet(`<h2 class="shh">${ED.id ? 'Editar categoría' : 'Nueva categoría'}</h2>
+  <label class="fld"><span>Nombre</span><input id="ec-n" value="${esc(ED.n)}" autocomplete="off" maxlength="30" placeholder="Ej.: Platos fuertes"></label>
+  <div class="fld"><span>Color</span><div class="chips">${PAL.map(c => `<button class="sw8" data-a="eccol" data-id="${c}" aria-pressed="${ED.c === c}" style="--c:${c}" aria-label="Color ${c}"><i></i></button>`).join('')}</div></div>
+  ${ED.id && n ? `<p class="fine">Tiene ${n} ${plural(n, 'plato', 'platos')}. Para eliminarla, primero muévelos a otra categoría.</p>` : ''}
+  <div class="shact">${ED.id && !n ? '<button class="btn gh" data-a="ecdel">Eliminar</button>' : ''}<button class="btn gh" data-a="sclose">Cancelar</button><button class="btn pri" data-a="ecsave">Guardar</button></div>`);
+  setTimeout(() => { const i = $('#ec-n'); if (i && !ED.n) i.focus(); }, 40);
+}
+function zoneForm(id) {
+  const z = id && zone(id);
+  ED = { kind: 'zone', id: z ? z.id : null, n: z ? z.n : '', zk: z ? z.kind : 'mesas', cnt: 4, seats: 4 };
+  renderZoneForm();
+}
+function renderZoneForm() {
+  openSheet(`<h2 class="shh">${ED.id ? 'Renombrar zona' : 'Nueva zona'}</h2>
+  <label class="fld"><span>Nombre</span><input id="ez-n" value="${esc(ED.n)}" autocomplete="off" maxlength="30" placeholder="Ej.: Terraza, Segundo piso"></label>
+  ${ED.id ? '' : `<div class="fld"><span>Tipo</span><div class="seg"><button data-a="ezk" data-id="mesas" aria-pressed="${ED.zk === 'mesas'}">Mesas</button><button data-a="ezk" data-id="barra" aria-pressed="${ED.zk === 'barra'}">Barra</button></div></div>
+  <div class="row2"><div class="fld"><span>${ED.zk === 'barra' ? 'Puestos' : 'Mesas'}</span><div class="stp"><button data-a="ezc" data-id="-1" aria-label="Menos">−</button><b class="num">${ED.cnt}</b><button data-a="ezc" data-id="1" aria-label="Más">+</button></div></div>${ED.zk === 'mesas' ? `<div class="fld"><span>Puestos por mesa</span><div class="chips">${[2, 4, 6, 8].map(s => `<button data-a="ezs" data-id="${s}" aria-pressed="${ED.seats === s}">${s}</button>`).join('')}</div></div>` : ''}</div>`}
+  <div class="shact">${ED.id && !tableList(ED.id).some(t => live(t) || t.st === 'res') ? '<button class="btn gh" data-a="ezdel">Eliminar zona</button>' : ''}<button class="btn gh" data-a="sclose">Cancelar</button><button class="btn pri" data-a="ezsave">${ED.id ? 'Guardar' : 'Crear zona'}</button></div>`);
+  setTimeout(() => { const i = $('#ez-n'); if (i && !ED.n) i.focus(); }, 40);
+}
+function tableForm(id) {
+  const t = tab(id); if (!t) return;
+  ED = { kind: 'table', id, n: t.n, seats: (SH[t.shape] || SH.q4).seats };
+  renderTableForm();
+}
+function renderTableForm() {
+  const t = tab(ED.id), z = zone(t.zone) || {}, busy = live(t) || t.st === 'res';
+  openSheet(`<h2 class="shh">${z.kind === 'barra' ? 'Puesto de barra' : 'Mesa'} ${esc(t.n)}</h2><p class="shp">${esc(z.n || '')}</p>
+  <label class="fld"><span>Nombre o número</span><input id="et-n" value="${esc(ED.n)}" autocomplete="off" maxlength="12"></label>
+  ${z.kind === 'barra' ? '' : `<div class="fld"><span>Puestos</span><div class="chips">${[2, 4, 6, 8].map(s => `<button data-a="ets" data-id="${s}" aria-pressed="${ED.seats === s}">${s}</button>`).join('')}</div></div>`}
+  ${busy ? '<p class="fine">Está ocupada o reservada: para eliminarla, primero libérala.</p>' : ''}
+  <div class="shact">${busy ? '' : '<button class="btn gh" data-a="etdel">Eliminar</button>'}<button class="btn gh" data-a="sclose">Cancelar</button><button class="btn pri" data-a="etsave">Guardar</button></div>`);
+}
+function ingForm(id) {
+  const i = id && ingr(id);
+  ED = { kind: 'ing', id: i ? i.id : null, n: i ? i.n : '', u: i ? i.u : 'und', st: i ? String(stocks()[i.id] ?? 0) : '', par: i && i.par ? String(i.par) : '', cost: i && i.cost ? String(i.cost) : '' };
+  renderIngForm();
+}
+function ingSync() { if (!ED || ED.kind !== 'ing') return; ED.n = fv('ei-n'); ED.st = fv('ei-st'); ED.par = fv('ei-par'); ED.cost = String(money(fv('ei-c')) || ''); }
+function renderIngForm() {
+  openSheet(`<h2 class="shh">${ED.id ? 'Editar insumo' : 'Nuevo insumo'}</h2>
+  <label class="fld"><span>Nombre</span><input id="ei-n" value="${esc(ED.n)}" autocomplete="off" maxlength="40" placeholder="Ej.: Pechuga de pollo"></label>
+  <div class="fld"><span>Unidad</span><div class="chips">${UNITS.map(u => `<button data-a="eiu" data-id="${esc(u)}" aria-pressed="${ED.u === u}">${esc(u)}</button>`).join('')}</div></div>
+  <div class="row3"><label class="fld"><span>${ED.id ? 'Cantidad contada hoy' : 'Cantidad disponible'}</span><input id="ei-st" inputmode="decimal" value="${esc(ED.st)}" placeholder="0"></label><label class="fld"><span>Nivel ideal (opcional)</span><input id="ei-par" inputmode="decimal" value="${esc(ED.par)}" placeholder="Ej.: 30"></label><label class="fld"><span>Costo por ${esc(ED.u)}</span><input id="ei-c" inputmode="numeric" value="${ED.cost ? grp(+ED.cost) : ''}" placeholder="Ej.: 6.500"></label></div>
+  ${ED.id ? '<p class="fine">Si cambias la cantidad, queda como un conteo nuevo desde este momento.</p>' : ''}
+  <div class="shact">${ED.id ? '<button class="btn gh" data-a="eidel">Eliminar</button>' : ''}<button class="btn gh" data-a="sclose">Cancelar</button><button class="btn pri" data-a="eisave">Guardar insumo</button></div>`);
+  setTimeout(() => { const i = $('#ei-n'); if (i && !ED.n) i.focus(); }, 40);
+}
+function ingInForm(id) {
+  const i = ingr(id); if (!i) return;
+  ED = { kind: 'ingin', id };
+  openSheet(`<h2 class="shh">Entrada de ${esc(i.n.toLowerCase())}</h2><p class="shp">Hay ${fq(+(stocks()[id] || 0).toFixed(1))} ${esc(i.u)}. Suma lo que llegó del proveedor.</p>
+  <div class="row3"><label class="fld"><span>Cantidad que entra</span><input id="ii-q" inputmode="decimal" placeholder="Ej.: 20"></label><label class="fld"><span>Costo por ${esc(i.u)} (opcional)</span><input id="ii-c" inputmode="numeric" placeholder="${i.cost ? grp(i.cost) : ''}"></label></div>
+  <div class="shact"><button class="btn gh" data-a="sclose">Cancelar</button><button class="btn pri" data-a="iigo">Registrar entrada</button></div>`);
+  setTimeout(() => { const el = $('#ii-q'); if (el) el.focus(); }, 40);
+}
+const decimal = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : 0; };
+
+/* ---------- datos ---------- */
+function exportData() {
+  const blob = new Blob([JSON.stringify({ app: 'mise-pos', at: now(), data: D }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'), slug = norm(D.rest.name || 'mise').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mise';
+  a.href = URL.createObjectURL(blob); a.download = `mise-${slug}-${today()}.json`; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  toast('Copia descargada', 'ok');
+}
+function importFile(file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const x = JSON.parse(r.result), d = x && x.data ? x.data : x;
+      if (!d || d.v !== VER || !d.rest) throw new Error('formato');
+      D = fill(d); WZ = null; CO = null; $('#co').innerHTML = ''; closeSheet(); U.view = 'salon'; U.zone = null;
+      commit(); toast(`Copia restaurada: ${D.rest.name || 'restaurante'}`, 'ok');
+    } catch (e) { toast('Ese archivo no es una copia de Mise.', 'bad'); }
+  };
+  r.readAsText(file);
+}
