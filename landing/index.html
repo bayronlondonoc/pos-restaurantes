@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mise para restaurantes</title>
+<meta name="description" content="Mise es el punto de venta para restaurantes a la mesa: salón en vivo, cocina sin papel, cobro con Bre-B y DIAN al día, y un copiloto que te avisa antes de que algo falle.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+/* VOICE   lanzamiento de un producto para dueños de restaurante: seguro, cálido, sin jerga
+   IDEA    el pase de cocina de un restaurante bien llevado: plano del salón, riel de comandas, tiquete térmico
+   PICTURE el salón visto desde arriba, vivo: mesas que se llenan, piden la cuenta y se liberan
+   COLOUR  verde monte de fondo, blanco papel térmico, azafrán, tomate, menta y orquídea como en la app
+   TYPE    Archivo en tres anchos + Permanent Marker solo para notas en cinta
+   LAYOUT  título arriba y el salón a todo el ancho debajo; luego bandas que alternan monte y papel */
+:root{color-scheme:dark;--bg:#0B241C;--s1:#0F2D24;--s2:#143A2E;--s3:#1A4637;--line:rgba(205,232,216,.12);--line2:rgba(205,232,216,.24);--ink:#EDF5EF;--ink2:#A9C4B5;--ink3:#809D8E;--paper:#F7F6F0;--pk:#1A1D1B;--pk2:#4F5752;--prule:#D3D1C7;--tape:#EBDCA6;--mint:#7CE0A6;--deep:#0E5B3A;--saffron:#F5B83D;--tomato:#FF6B4E;--orchid:#C8A8FF;--e:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+.band{padding:clamp(56px,8vw,112px) 0}
+.h2{font-size:clamp(32px,4vw,52px);line-height:1.05;letter-spacing:-.025em;font-weight:800;font-stretch:115%;text-wrap:balance;max-width:20ch}
+.lede{font-size:clamp(17px,1.6vw,20px);color:var(--ink2);max-width:58ch;margin-top:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:14px;font-weight:700;text-decoration:none;font-size:17px;transition:transform .15s var(--e),background .2s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--mint);color:#062a1a}.btn.pri:hover{background:#97ecbb}
+.btn.gh{border:1.5px solid var(--line2);color:var(--ink)}.btn.gh:hover{background:var(--s2)}
+.tape{display:inline-block;font-family:"Permanent Marker",cursive;font-size:15px;line-height:1.3;background:var(--tape);color:#2B2417;padding:3px 10px 2px;transform:rotate(-1.3deg);clip-path:polygon(0 10%,3% 0,50% 4%,97% 0,100% 12%,98% 50%,100% 92%,96% 100%,50% 95%,4% 100%,0 90%,2% 50%)}
+.tape.red{background:#FFC5B7;color:#5c1607}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{position:sticky;top:0;z-index:20;background:rgba(11,36,28,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:24px;min-height:68px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand svg{width:32px;height:32px}
+.brand b{font-stretch:125%;font-weight:800;font-size:25px;letter-spacing:-.03em}
+.lg-t{fill:none;stroke:var(--ink);stroke-width:2}.lg-a{fill:var(--mint)}.lg-b{fill:var(--saffron)}.lg-c{fill:none;stroke:var(--ink2);stroke-width:1.5}
+.links{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.links::-webkit-scrollbar{display:none}
+.links a{flex:none;text-decoration:none;color:var(--ink2);font-weight:600;font-size:15.5px;padding:10px 12px;border-radius:10px}
+.links a:hover{color:var(--ink);background:var(--s2)}
+.nav .btn{min-height:44px;padding:0 18px;font-size:15.5px}
+@media (max-width:900px){.links{display:none}.nav .btn{margin-left:auto}}
+</style>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#inicio" aria-label="Mise, inicio"><svg viewBox="0 0 32 32" aria-hidden="true"><rect class="lg-t" x="2" y="5" width="28" height="22" rx="6"/><rect class="lg-a" x="6" y="9" width="9" height="14" rx="2.5"/><rect class="lg-b" x="18" y="9" width="8" height="5.5" rx="2"/><rect class="lg-c" x="18" y="17.5" width="8" height="5.5" rx="2"/></svg><b>mise</b></a>
+    <nav class="links" aria-label="Secciones"><a href="#servicio">Cómo funciona</a><a href="#cocina">Cocina</a><a href="#cobro">Cobro y DIAN</a><a href="#clientes">Clientes</a><a href="#precios">Precios</a><a href="#preguntas">Preguntas</a></nav>
+    <a class="btn pri" href="#demo">Agenda una demo</a>
+  </div>
+</header>
+
+<style>
+.hero{padding:clamp(40px,6vw,80px) 0 0;overflow:hidden}
+.hero h1{font-size:clamp(40px,6.2vw,80px);line-height:1;letter-spacing:-.035em;font-weight:820;font-stretch:118%;max-width:13ch;text-wrap:balance}
+.hero .top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px 48px;align-items:end}
+.hero .lede{margin-top:0}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.small{color:var(--ink3);font-size:14.5px;margin-top:16px}
+.stage{position:relative;margin-top:clamp(32px,5vw,56px);border-top:1px solid var(--line)}
+.stage svg{display:block;width:100%;height:auto}
+.room{fill:#0E2C23}
+.tile{stroke:rgba(205,232,216,.05)}
+.fx rect{fill:#123829;stroke:#2E5C4B;stroke-width:2}
+.fx text{fill:var(--ink3);font-size:17px;font-weight:600;text-anchor:middle;dominant-baseline:central}
+.plant circle{fill:#1E5A41}.plant circle:nth-child(2){fill:#27704F}.plant circle:nth-child(3){fill:#2F7D58}
+.tb .tbi{transform-box:fill-box;transform-origin:center}
+.tb .su{fill:rgba(205,232,216,.04);stroke:rgba(205,232,216,.24);stroke-width:2;stroke-dasharray:7 7;transition:fill .6s,stroke .6s}
+.tb .ch{fill:transparent;stroke:#5B7F6F;stroke-width:2;transition:fill .5s,stroke .5s}
+.tb .n{fill:var(--ink2);font-size:30px;font-weight:800;font-stretch:125%;text-anchor:middle;dominant-baseline:central;transition:fill .5s}
+.tb .ring{fill:none;stroke:var(--mint);stroke-width:5;stroke-linecap:round;opacity:0;transition:opacity .5s,stroke-dasharray 1.2s}
+.tb .flag{opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s var(--e)}
+.tb .flag rect{fill:var(--saffron)}
+.tb .flag text{font-size:15px;font-weight:720;text-anchor:middle;dominant-baseline:central;fill:#2e1e00}
+.tb.on .su{fill:#1D4A3A;stroke:rgba(124,224,166,.4);stroke-dasharray:none}
+.tb.on .n{fill:var(--ink)}
+.tb.on .ch.g{fill:var(--mint);stroke:var(--mint)}
+.tb.on .ring{opacity:1}
+.tb.bill .su{fill:#4A4422;stroke:var(--saffron);stroke-width:3}
+.tb.bill .ch.g{fill:var(--saffron);stroke:var(--saffron)}
+.tb.bill .ring{stroke:var(--saffron)}
+.tb.bill .flag,.tb.ready .flag{opacity:1;transform:none}
+.tb.ready .flag rect{fill:var(--mint)}.tb.ready .flag text{fill:#062a1a}
+.tb.dirty .su{fill:url(#hatch);stroke:#3E6656;stroke-dasharray:none}
+.tb.pop .tbi{animation:pop .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{30%{transform:scale(1.1)}}
+.notes{position:absolute;right:max(5vw,16px);top:24px;display:flex;flex-direction:column;gap:10px;width:min(360px,40%)}
+.note{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;align-items:start;background:rgba(15,45,36,.94);border:1px solid var(--line2);border-radius:16px;padding:12px 14px;font-size:15px;transition:opacity .5s,transform .5s var(--e)}
+.note i{width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--c)}
+.note b{display:block;font-weight:650}
+.note small{color:var(--ink2);font-size:13.5px}
+.note.out{opacity:0;transform:translateY(-8px)}
+.samp{position:absolute;left:max(5vw,16px);bottom:12px;color:var(--ink3);font-size:13px}
+@media (max-width:860px){.hero .top{grid-template-columns:minmax(0,1fr)}.notes{position:static;width:auto;margin:16px max(5vw,16px) 0}.notes .note:nth-child(n+2){display:none}.samp{position:static;margin:8px max(5vw,16px) 0}}
+</style>
+<section class="hero" id="inicio">
+  <div class="wrap top">
+    <div>
+      <h1>Todo tu restaurante, en su lugar</h1>
+      <div class="ctas"><a class="btn pri" href="#demo">Agenda una demo</a><a class="btn gh" href="../app/index.html">Ver la app en vivo</a></div>
+    </div>
+    <div>
+      <p class="lede">Mise es el punto de venta para restaurantes a la mesa: el salón en vivo, comandas a cocina sin papel, cobro con Bre-B y la DIAN al día, y un copiloto que te avisa antes de que algo falle.</p>
+      <p class="small">Hecho en Medellín. Funciona en tablet, computador y celular, también cuando se cae el internet.</p>
+    </div>
+  </div>
+  <div class="stage" aria-label="El salón de un restaurante en Mise, con mesas que se ocupan, piden la cuenta y se liberan">
+    <svg id="floor" viewBox="0 0 1440 560" role="img" aria-label="Plano del salón en vivo"></svg>
+    <div class="notes" id="notes" aria-live="off"></div>
+    <p class="samp">Restaurante y datos de ejemplo</p>
+  </div>
+</section>
+
+<style>
+.steps{list-style:none;margin:48px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;position:relative}
+.steps li{position:relative;padding:28px 28px 28px 0;border-top:2px solid var(--line2)}
+.steps li::before{content:"";position:absolute;left:0;top:-9px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:3px solid var(--c,var(--mint))}
+.steps time{display:block;font-stretch:120%;font-weight:760;font-size:15px;color:var(--c,var(--mint));margin-top:6px}
+.steps h3{font-size:21px;font-weight:720;font-stretch:108%;margin:6px 0 6px;letter-spacing:-.01em}
+.steps p{color:var(--ink2);max-width:36ch}
+.steps .tape{margin-top:12px}
+@media (max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.steps{grid-template-columns:minmax(0,1fr)}.steps li{padding-right:0}}
+</style>
+<section class="band" id="servicio">
+  <div class="wrap">
+    <h2 class="h2">Un viernes en la noche, de la puerta a la caja</h2>
+    <p class="lede">Así se ve una mesa en Mise, paso a paso, con lo que pasa en el salón, la cocina y la caja.</p>
+    <ol class="steps">
+      <li style="--c:var(--orchid)"><time>7:42 p. m.</time><h3>Llega Laura y Mise ya la conoce</h3><p>Va a la mesa 4, que tenía reservada. Su ficha aparece con la alergia y su pedido de siempre.</p><span class="tape red">Alergia: mariscos</span></li>
+      <li><time>7:46 p. m.</time><h3>La comanda se escribe como se dice</h3><p>"Un churrasco tres cuartos con patacón para el puesto 2" queda armado, con término, acompañante y puesto.</p></li>
+      <li><time>7:47 p. m.</time><h3>La cocina la ve colgada en el riel</h3><p>Cada estación ve lo suyo y el tiempo corre a la vista: amarillo a los 8 minutos, rojo a los 15.</p></li>
+      <li><time>8:10 p. m.</time><h3>Platos listos, mesero avisado</h3><p>La cocina toca Listo y la mesa se marca en el plano para que nadie la olvide.</p></li>
+      <li style="--c:var(--saffron)"><time>8:31 p. m.</time><h3>Cuenta dividida, propina preguntada</h3><p>Cada puesto paga lo suyo con Bre-B, tarjeta o efectivo. La propina se pregunta antes de facturar.</p></li>
+      <li style="--c:var(--saffron)"><time>8:32 p. m.</time><h3>Tiquete POS electrónico y mesa libre</h3><p>Sale el documento para la DIAN, el comprobante va por WhatsApp y la mesa queda por limpiar.</p></li>
+    </ol>
+  </div>
+</section>
+
+<style>
+.kband{background:var(--s1);border-block:1px solid var(--line)}
+.kgrid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.6fr);gap:40px;align-items:start}
+.klist{list-style:none;padding:0;margin:28px 0 0;display:flex;flex-direction:column;gap:14px}
+.klist li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px}
+.klist svg{width:22px;height:22px;stroke:var(--mint);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-top:3px}
+.rail{position:relative;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x proximity}
+.rtrack{position:relative;display:flex;gap:18px;width:max-content;min-width:100%;padding:44px 8px 0}
+.rtrack::before{content:"";position:absolute;left:0;right:0;top:18px;height:14px;background:linear-gradient(180deg,#B4C0BA 0%,#EEF3F0 42%,#93A19B 100%);box-shadow:0 3px 0 rgba(0,0,0,.28)}
+.tkw{flex:none;position:relative;scroll-snap-align:start;transform-origin:50% -26px;animation:hang 1.1s var(--e) both}
+.tkw:nth-child(2){animation-delay:.15s}.tkw:nth-child(3){animation-delay:.3s}
+@keyframes hang{0%{transform:translateY(-30px) rotate(-7deg)}45%{transform:translateY(0) rotate(4deg)}72%{transform:rotate(-2deg)}100%{transform:none}}
+.tkw.out{animation:lift .45s var(--e) forwards}
+@keyframes lift{to{opacity:0;transform:translateY(-40px) scale(.95)}}
+.clip{position:absolute;left:50%;top:-34px;width:46px;height:40px;margin-left:-23px;border-radius:9px 9px 5px 5px;background:linear-gradient(#4A5853,#1F2926);z-index:1}
+.tkt{width:212px;background:var(--paper);color:var(--pk);padding-bottom:14px;-webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 9px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/18px 9px repeat-x;mask:linear-gradient(#000 0 0) top/100% calc(100% - 9px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/18px 9px repeat-x}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:16px 14px 10px;border-bottom:2px solid var(--pk)}
+.warn .hd{background:var(--saffron)}.late .hd{background:var(--tomato);color:#fff}
+.hd b{font-stretch:75%;font-weight:850;font-size:27px;line-height:1}
+.hd span{display:block;font-size:13.5px;font-weight:620;margin-top:6px;opacity:.85}
+.ki{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;width:100%;padding:10px 14px;border:0;border-bottom:1px dashed var(--prule);background:none;text-align:left;font:inherit;color:var(--pk);cursor:pointer}
+.ki b{font-stretch:75%;font-weight:850;font-size:22px;line-height:1}
+.ki span{font-stretch:85%;font-weight:720;font-size:17.5px;line-height:1.2}
+.ki .tape{margin-top:6px;font-size:14px}
+.ki.done span,.ki.done b{text-decoration:line-through;opacity:.4}
+.bump{display:block;width:calc(100% - 28px);margin:12px 14px 0;min-height:52px;border-radius:10px;border:0;background:var(--pk);color:var(--paper);font:inherit;font-weight:820;font-size:18px;cursor:pointer}
+.kfine{color:var(--ink3);font-size:13.5px;margin-top:8px}
+@media (max-width:900px){.kgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band kband" id="cocina">
+  <div class="wrap kgrid">
+    <div>
+      <h2 class="h2">La cocina, sin papel y sin gritos</h2>
+      <p class="lede">Las comandas cuelgan en una pantalla como en el riel de siempre, pero nunca se pierden ni se mojan.</p>
+      <ul class="klist">
+        <li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Caliente, fría y barra ven solo lo que les toca.</span></li>
+        <li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>El tiempo de cada mesa está a la vista y cambia de color cuando se demora.</span></li>
+        <li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>"Todo el día" suma cuántas bandejas o churrascos faltan por sacar.</span></li>
+        <li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Las alergias del cliente salen marcadas en la comanda.</span></li>
+      </ul>
+    </div>
+    <div>
+      <div class="rail" id="krail" aria-label="Riel de comandas de ejemplo"><div class="rtrack" id="ktrack"></div></div>
+      <p class="kfine">Toca un plato para tacharlo y Listo para despachar la comanda.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.paper{background:var(--paper);color:var(--pk);color-scheme:light}
+.paper .h2{color:var(--pk)}
+.paper .lede{color:var(--pk2)}
+.cgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:start;margin-top:40px}
+.law{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 32px}
+.law h3{font-size:20px;font-weight:760;font-stretch:108%;margin-bottom:6px;color:var(--pk)}
+.law p{color:var(--pk2);font-size:16px}
+.law .ref{display:block;margin-top:8px;font-size:13.5px;color:#0E5B3A;font-weight:650}
+.rcwrap{display:flex;flex-direction:column;align-items:center}
+.slot{width:320px;max-width:100%;height:18px;border-radius:9px;background:#1A1D1B;box-shadow:inset 0 3px 6px #000}
+.rcpt{width:290px;max-width:calc(100% - 24px);margin-top:-9px;background:#fff;color:var(--pk);padding:22px 18px 26px;font-stretch:84%;font-size:14.5px;line-height:1.45;box-shadow:0 1px 0 var(--prule);-webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 8px repeat-x;mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 8px repeat-x}
+.rcpt .c{text-align:center;color:var(--pk2);font-size:13px}
+.rcpt .h{text-align:center;font-weight:850;font-size:17px}
+.rr{display:flex;justify-content:space-between;gap:10px}
+.rr span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rr.big{font-weight:850;font-size:17px;margin:4px 0}
+.rr.tip{background:#FFF2CC;margin:2px -6px;padding:2px 6px;border-radius:4px}
+.rcpt hr{border:0;border-top:1px dashed #9a9a92;margin:8px 0}
+.qr{display:block;width:104px;height:104px;margin:10px auto 6px}
+@media (max-width:900px){.cgrid{grid-template-columns:minmax(0,1fr)}.rcwrap{order:-1}}
+@media (max-width:560px){.law{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band paper" id="cobro">
+  <div class="wrap">
+    <h2 class="h2">Cobrar como manda la ley, sin pensarlo</h2>
+    <p class="lede">El cobro trae las reglas de Colombia de serie, para que el cajero no tenga que acordarse de nada.</p>
+    <div class="cgrid">
+      <ul class="law">
+        <li><h3>Tiquete POS electrónico y factura</h3><p>El tiquete POS tiene que ser electrónico. Mise lo emite en cada venta, o factura electrónica si el cliente la pide con su NIT o cédula.</p><span class="ref">DIAN, Resolución 165 de 2023</span></li>
+        <li><h3>Propina como dice la ley</h3><p>Se sugiere hasta el 10%, se le pregunta al cliente antes de facturar y su respuesta queda guardada. Nunca se suma sola.</p><span class="ref">Ley 1935 de 2018</span></li>
+        <li><h3>Impoconsumo aparte</h3><p>El 8% sale discriminado en la cuenta y la propina no entra en su base. Si eres franquicia, cambias a IVA en los ajustes.</p><span class="ref">Impuesto nacional al consumo</span></li>
+        <li><h3>Bre-B, datáfono y efectivo</h3><p>QR de Bre-B para recibir desde cualquier banco o billetera, datáfono conectado y cambio calculado. La cuenta se divide por partes o por puesto.</p><span class="ref">Pagos inmediatos del Banco de la República</span></li>
+      </ul>
+      <div class="rcwrap" aria-label="Ejemplo de tiquete POS electrónico">
+        <div class="slot"></div>
+        <div class="rcpt">
+          <p class="h">FOGÓN LAURELES</p><p class="c">Restaurante de ejemplo, Medellín</p><p class="c">Documento equivalente electrónico, tiquete POS POS-00428</p><p class="c">8:32 p. m., mesa 5, atendió Caro</p><hr>
+          <div class="rr"><span>2 Sancocho trifásico</span><span>72.000</span></div><div class="rr"><span>2 Bandeja paisa</span><span>84.000</span></div><div class="rr"><span>1 Churrasco 400 g</span><span>58.000</span></div><div class="rr"><span>3 Limonada de coco</span><span>42.000</span></div><div class="rr"><span>2 Cerveza nacional</span><span>18.000</span></div><div class="rr"><span>2 Postre de natas</span><span>28.000</span></div><hr>
+          <div class="rr"><span>Base</span><span>279.630</span></div><div class="rr"><span>Impoconsumo 8%</span><span>22.370</span></div><div class="rr"><span>Consumo</span><span>302.000</span></div><div class="rr tip"><span>Propina voluntaria, aceptada</span><span>28.000</span></div>
+          <div class="rr big"><span>Total</span><span>$330.000</span></div><div class="rr"><span>Bre-B</span><span>330.000</span></div><hr>
+          <p class="c">Adquiriente: consumidor final</p><p class="c">CUDE 2903446470…c17e1efd</p>
+          <svg class="qr" id="qr" viewBox="-2 -2 25 25" role="img" aria-label="Código QR de ejemplo"></svg>
+          <p class="c">Ejemplo, sin validez ante la DIAN</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.ggrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:40px;align-items:stretch}
+.hist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.hist li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.hist time{color:var(--ink3);white-space:nowrap}
+.hist b{font-weight:650;white-space:nowrap}
+.gcard{background:var(--s1);border:1px solid var(--line);border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:18px}
+.gtop{display:flex;align-items:center;gap:14px}
+.av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#215341;font-weight:780;font-size:19px;flex:none}
+.gtop h3{font-size:26px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.1}
+.gtop p{color:var(--ink2);font-size:14.5px}
+.gstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gstats div{background:var(--s2);border-radius:14px;padding:10px 12px}
+.gstats span{display:block;color:var(--ink2);font-size:13px}
+.gstats b{font-stretch:120%;font-weight:760;font-size:20px}
+.gkv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px 14px;font-size:15.5px}
+.gkv dt{color:var(--ink2)}
+.gkv dd{margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;min-height:28px;padding:2px 10px;border-radius:14px;background:var(--s3);font-size:13.5px;font-weight:620}
+.chat{display:flex;flex-direction:column;gap:8px}
+.chat>span{font-size:13.5px;color:var(--ink3)}
+.bub{max-width:86%;padding:10px 14px;border-radius:16px;font-size:15.5px;line-height:1.4}
+.bub.c{background:var(--s3);border-bottom-left-radius:4px;align-self:flex-start}
+.bub.a{background:#DDF6E7;color:#0B2A1C;border-bottom-right-radius:4px;align-self:flex-end}
+.bub.a small{display:block;font-size:13px;font-weight:720;color:#1f7a4d;margin-bottom:2px}
+.gpoints{list-style:none;padding:0;margin:32px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.gpoints h3{font-size:19px;font-weight:720;margin-bottom:4px}
+.gpoints p{color:var(--ink2);font-size:16px}
+@media (max-width:900px){.ggrid,.gpoints{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:460px){.gstats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.gkv{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="clientes">
+  <div class="wrap">
+    <h2 class="h2">Un POS que se acuerda de tus clientes</h2>
+    <p class="lede">Lo que antes sabía solo el mesero de siempre ahora lo sabe todo el equipo, desde que el cliente se sienta.</p>
+    <div class="ggrid">
+      <article class="gcard" aria-label="Ficha de cliente de ejemplo">
+        <div class="gtop"><span class="av">LM</span><div><h3>Laura Méndez</h3><p>Reserva hoy, 8:02 p. m., mesa 4</p></div></div>
+        <div class="gstats"><div><span>Visitas</span><b>6</b></div><div><span>Ticket promedio</span><b>$96.000</b></div><div><span>Cumpleaños</span><b>14 dic</b></div></div>
+        <dl class="gkv"><dt>Alergias</dt><dd><span class="tape red">mariscos</span></dd><dt>Prefiere</dt><dd>Terraza o mesa tranquila</dd><dt>Siempre pide</dt><dd><span class="chip">Churrasco tres cuartos</span><span class="chip">Lulada</span></dd></dl>
+        <ul class="hist" aria-label="Últimas visitas"><li><time>20 nov</time><span>Mesa 4, con dos amigas</span><b>$112.000</b></li><li><time>8 nov</time><span>Terraza, cumpleaños de la mamá</span><b>$186.000</b></li><li><time>25 oct</time><span>Mesa 2, almuerzo</span><b>$64.000</b></li></ul>
+      </article>
+      <article class="gcard" aria-label="Conversación de ejemplo con el agente de WhatsApp">
+        <div class="chat"><span>Agente de WhatsApp del restaurante</span>
+          <div class="bub c">Hola, ¿todavía tienen bandeja paisa para domicilio?</div>
+          <div class="bub a"><small>Agente de Fogón</small>¡Hola, Camila! Sí, sale hasta las 10 p. m. ¿Te la mando con limonada de coco como la última vez?</div>
+          <div class="bub c">Sí, porfa, a la misma dirección</div>
+          <div class="bub a"><small>Agente de Fogón</small>Listo: $61.000 con domicilio. Te comparto el QR de Bre-B para pagar.</div>
+          <div class="bub c">Ya pagué</div>
+          <div class="bub a"><small>Agente de Fogón</small>Pago recibido. El pedido ya está en cocina y llega en unos 35 minutos.</div>
+        </div>
+      </article>
+    </div>
+    <ul class="gpoints">
+      <li><h3>Alertas de alergia</h3><p>Si el mesero pide algo que el cliente no puede comer, Mise lo frena antes de que llegue a cocina.</p></li>
+      <li><h3>Pedidos y reservas por WhatsApp</h3><p>El agente responde a cualquier hora, cobra con Bre-B y deja el pedido en la misma bandeja que Rappi y DiDi Food.</p></li>
+      <li><h3>Clientes que vuelven</h3><p>Cumpleaños del mes y clientes que hace rato no vienen, con el mensaje listo para mandarles.</p></li>
+    </ul>
+  </div>
+</section>
+
+<style>
+.fband{background:var(--s1);border-block:1px solid var(--line)}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:40px;border-top:1px solid var(--line2)}
+.fgrid div{padding:22px 24px 22px 0;border-bottom:1px solid var(--line)}
+.fgrid h3{font-size:18.5px;font-weight:720;margin-bottom:4px;display:flex;align-items:center;gap:10px}
+.fgrid h3 i{width:10px;height:10px;border-radius:3px;background:var(--c,var(--mint));flex:none}
+.fgrid p{color:var(--ink2);font-size:15.5px}
+.aside{margin-top:32px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;background:var(--s2);border-radius:18px;padding:18px 22px}
+.aside b{font-size:18px;font-weight:720}
+.aside span{color:var(--ink2)}
+@media (max-width:900px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.fgrid{grid-template-columns:minmax(0,1fr)}.fgrid div{padding-right:0}}
+</style>
+<section class="band fband" id="todo">
+  <div class="wrap">
+    <h2 class="h2">Lo demás que tu restaurante necesita, incluido</h2>
+    <div class="fgrid">
+      <div style="--c:var(--mint)"><h3><i></i>Inventario con recetas</h3><p>Cada plato descuenta sus insumos. Ves el food cost y a qué hora se te acaba el chicharrón.</p></div>
+      <div style="--c:var(--saffron)"><h3><i></i>Copiloto</h3><p>Te avisa de mesas demoradas y cumpleaños, y responde preguntas como cuál plato deja más margen.</p></div>
+      <div style="--c:var(--tomato)"><h3><i></i>Funciona sin internet</h3><p>Sigues tomando pedidos y cobrando. Lo pendiente se envía solo cuando vuelve la conexión.</p></div>
+      <div style="--c:var(--orchid)"><h3><i></i>Pedidos en una sola bandeja</h3><p>WhatsApp, Rappi, DiDi Food y para llevar llegan al mismo lugar y pasan a cocina con un toque.</p></div>
+      <div style="--c:var(--mint)"><h3><i></i>Movimientos sensibles</h3><p>Anulaciones, cortesías y reaperturas quedan con nombre y hora. El cierre de caja se hace a ciegas.</p></div>
+      <div style="--c:var(--saffron)"><h3><i></i>Plano editable</h3><p>Arrastras las mesas para que el plano sea igual a tu salón, terraza o barra.</p></div>
+    </div>
+    <div class="aside"><b>Sin módulos sorpresa</b><span>En muchos POS, las mesas, la pantalla de cocina o las integraciones se cobran aparte. En Mise vienen en el plan.</span></div>
+  </div>
+</section>
+
+<style>
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:40px;align-items:stretch}
+.plan{background:var(--s1);border:1px solid var(--line);border-radius:22px;padding:26px;display:flex;flex-direction:column;gap:14px}
+.plan.hl{border:2px solid var(--mint);background:var(--s2)}
+.plan h3{font-size:22px;font-weight:780;font-stretch:110%}
+.plan .for{color:var(--ink2);font-size:15.5px;min-height:3em}
+.price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.price b{font-stretch:125%;font-weight:820;font-size:clamp(34px,3.6vw,44px);letter-spacing:-.03em;line-height:1}
+.price span{color:var(--ink2);font-size:15px}
+.plan ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:9px;font-size:15.5px}
+.plan li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px}
+.plan li svg{width:18px;height:18px;stroke:var(--mint);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin-top:4px}
+.plan .btn{margin-top:auto}
+.tag{align-self:flex-start;font-size:13.5px;font-weight:720;color:#062a1a;background:var(--mint);border-radius:10px;padding:3px 10px}
+.pnote{margin-top:16px;color:var(--ink3);font-size:14px}
+.extras{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;margin-top:28px}
+.extra{border-radius:22px;padding:24px;background:var(--paper);color:var(--pk)}
+.extra h3{font-size:21px;font-weight:780;font-stretch:108%;margin-bottom:6px}
+.extra p{color:var(--pk2)}
+.extra.f{background:var(--saffron);color:#2e1e00}.extra.f p{color:#4a3500}
+@media (max-width:980px){.plans,.extras{grid-template-columns:minmax(0,1fr)}.plan .for{min-height:0}}
+</style>
+<section class="band" id="precios">
+  <div class="wrap">
+    <h2 class="h2">Un precio claro por restaurante</h2>
+    <p class="lede">Sin costo de instalación, sin permanencia y con usuarios ilimitados en todos los planes.</p>
+    <div class="plans">
+      <article class="plan"><h3>Salón</h3><p class="for">Para el restaurante a la mesa que quiere ordenar salón, cocina y caja.</p><div class="price"><b>$139.000</b><span>al mes</span></div>
+        <ul><li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Plano del salón, mesas y meseros sin límite</li><li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Pantalla de cocina y barra</li><li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Tiquete POS electrónico y factura</li><li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Bre-B, datáfono y propina legal</li><li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Inventario con recetas y reportes</li></ul>
+        <a class="btn gh" href="#demo">Agenda una demo</a></article>
+      <article class="plan hl"><span class="tag">El más completo</span><h3>Salón con IA</h3><p class="for">Todo lo de Salón, más el agente de WhatsApp y el copiloto.</p><div class="price"><b>$219.000</b><span>al mes</span></div>
+        <ul><li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Agente de WhatsApp para pedidos y reservas</li><li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Comanda escrita o por voz</li><li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Copiloto con avisos y respuestas</li><li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Ficha de clientes con alergias y cumpleaños</li><li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Pedidos de Rappi y DiDi Food en la bandeja</li></ul>
+        <a class="btn pri" href="#demo">Agenda una demo</a></article>
+      <article class="plan"><h3>Grupo</h3><p class="for">Para dos o más sedes, franquicias o cocinas con varias marcas.</p><div class="price"><b>A la medida</b></div>
+        <ul><li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Todo lo de Salón con IA</li><li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Reportes comparados por sede</li><li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Carta y recetas compartidas</li><li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Acompañamiento dedicado</li></ul>
+        <a class="btn gh" href="#demo">Hablemos</a></article>
+    </div>
+    <p class="pnote">Precios en pesos colombianos, antes de IVA.</p>
+    <div class="extras">
+      <div class="extra"><h3>Te lo dejamos funcionando</h3><p>Cargamos tu carta y tus recetas, armamos el plano con tus mesas, conectamos impresoras y datáfono, y capacitamos al equipo en tu restaurante. Si quieres, hacemos la fotografía profesional de tus platos para la carta digital.</p></div>
+      <div class="extra f"><h3>Programa Fundadores</h3><p>Buscamos los primeros restaurantes de Medellín para estrenar Mise. Tienen precio de fundador durante el primer año y una línea directa con el equipo para pedir lo que les haga falta.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.faq{margin-top:32px;border-top:1px solid var(--line2);max-width:900px}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;font-size:19px;font-weight:680}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:26px;font-weight:400;color:var(--mint);transition:transform .25s var(--e)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{color:var(--ink2);padding:0 0 20px;max-width:70ch}
+</style>
+<section class="band fband" id="preguntas">
+  <div class="wrap">
+    <h2 class="h2">Preguntas que nos hacen</h2>
+    <div class="faq">
+      <details open><summary>¿Qué pasa si se cae el internet?</summary><p>Sigues tomando pedidos y cobrando. Las comandas llegan a cocina por la red del local y las ventas y los documentos electrónicos se envían cuando vuelve la conexión.</p></details>
+      <details><summary>¿Tengo que comprar equipos?</summary><p>No. Mise funciona en el navegador de la tablet, el computador o el celular que ya tienes. Si quieres, conectamos tu impresora térmica y tu datáfono.</p></details>
+      <details><summary>¿Cómo funciona la facturación con la DIAN?</summary><p>Mise emite el tiquete POS electrónico y la factura electrónica a través de un proveedor tecnológico autorizado por la DIAN, y te acompañamos en la habilitación.</p></details>
+      <details><summary>¿La propina la decide el restaurante?</summary><p>No. Tú defines el porcentaje sugerido, hasta el 10%, y el cliente decide si la incluye o cuánto da. Mise le pregunta antes de cobrar y guarda la respuesta.</p></details>
+      <details><summary>¿Hay cláusula de permanencia?</summary><p>No. Pagas mes a mes y cancelas cuando quieras. Tus ventas, clientes e inventario se pueden exportar en cualquier momento.</p></details>
+      <details><summary>¿Sirve para cafés o bares?</summary><p>Mise está pensado primero para restaurantes a la mesa. Si tienes un café o un bar con servicio a la mesa, también te sirve; cuéntanos cómo trabajas en la demo.</p></details>
+    </div>
+  </div>
+</section>
+
+<style>
+.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,5vw,64px);align-items:start}
+.form{background:var(--paper);color:var(--pk);border-radius:24px;padding:clamp(20px,3vw,32px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;color-scheme:light}
+.form label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:650;color:var(--pk2)}
+.form .w{grid-column:1/-1}
+.form input,.form select{font:inherit;font-size:16px;color:var(--pk);background:#fff;border:1.5px solid var(--prule);border-radius:12px;min-height:50px;padding:0 14px;width:100%}
+.form input:focus,.form select:focus{outline:none;border-color:var(--deep)}
+.form button{grid-column:1/-1;min-height:56px;border:0;border-radius:14px;background:var(--pk);color:var(--paper);font:inherit;font-weight:780;font-size:17px;cursor:pointer}
+.form button:hover{background:#000}
+.form .msg{grid-column:1/-1;font-size:14px;color:var(--pk2)}
+.form .msg.ok{color:var(--deep);font-weight:650}
+.contact{margin-top:28px;display:flex;flex-direction:column;gap:10px;color:var(--ink2)}
+@media (max-width:900px){.demo{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:480px){.form{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="demo">
+  <div class="wrap demo">
+    <div>
+      <h2 class="h2">Ven y mira tu servicio funcionando en Mise</h2>
+      <p class="lede">En 20 minutos te mostramos tu restaurante en la app: tu salón, tu carta y tu forma de cobrar.</p>
+      <div class="contact"><span>Vamos a tu restaurante en Medellín o lo hacemos por videollamada.</span><span>Respondemos el mismo día hábil.</span></div>
+    </div>
+    <form class="form" id="dform" novalidate>
+      <label>Tu nombre<input id="f-name" name="name" autocomplete="name" required></label>
+      <label>Restaurante<input id="f-rest" name="rest" autocomplete="organization" required></label>
+      <label>Barrio<input id="f-zone" name="zone" placeholder="Ej.: Laureles"></label>
+      <label>WhatsApp<input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="300 000 0000" required></label>
+      <label class="w">¿Cuántas mesas tienes?<select id="f-tables" name="tables"><option>Hasta 10</option><option selected>Entre 11 y 25</option><option>Entre 26 y 50</option><option>Más de 50 o varias sedes</option></select></label>
+      <button type="submit">Pedir mi demo</button>
+      <p class="msg" id="fmsg" role="status">Versión de prueba: el formulario todavía no envía datos.</p>
+    </form>
+  </div>
+</section>
+
+<style>
+.foot{border-top:1px solid var(--line);padding:40px 0 48px;color:var(--ink3);font-size:14.5px}
+.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;align-items:flex-start}
+.foot nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+.foot a{text-decoration:none;color:var(--ink2)}
+.foot a:hover{color:var(--ink)}
+.foot p{max-width:46ch}
+</style>
+<footer class="foot">
+  <div class="wrap">
+    <div><a class="brand" href="#inicio" aria-label="Mise, inicio"><svg viewBox="0 0 32 32" aria-hidden="true"><rect class="lg-t" x="2" y="5" width="28" height="22" rx="6"/><rect class="lg-a" x="6" y="9" width="9" height="14" rx="2.5"/><rect class="lg-b" x="18" y="9" width="8" height="5.5" rx="2"/><rect class="lg-c" x="18" y="17.5" width="8" height="5.5" rx="2"/></svg><b>mise</b></a><p style="margin-top:12px">Punto de venta para restaurantes a la mesa, hecho en Medellín. Mise es un nombre provisional y las pantallas usan datos de ejemplo.</p></div>
+    <nav aria-label="Pie de página"><a href="#servicio">Cómo funciona</a><a href="#cocina">Cocina</a><a href="#cobro">Cobro y DIAN</a><a href="#clientes">Clientes</a><a href="#precios">Precios</a><a href="#preguntas">Preguntas</a><a href="#demo">Agenda una demo</a></nav>
+  </div>
+</footer>
+
+<script>
+{
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s);
+
+/* Salón vivo del inicio */
+const SH = { r2: { k: 'c', r: 34, n: 2 }, r4: { k: 'c', r: 46, n: 4 }, q4: { k: 'q', w: 96, h: 96, n: 4 }, l6: { k: 'q', w: 190, h: 88, n: 6 } };
+const T = [
+  ['1', 'r2', 140, 160], ['2', 'q4', 310, 170], ['3', 'q4', 490, 160], ['4', 'r4', 680, 170], ['5', 'l6', 900, 170],
+  ['6', 'l6', 220, 410], ['7', 'r2', 440, 400], ['8', 'q4', 600, 410], ['9', 'r4', 790, 420], ['10', 'q4', 980, 410],
+].map(([n, s, x, y], i) => ({ n, s, x, y, g: 0, st: 'free', m: 0, i }));
+const LIFE = ['free', 'on', 'ready', 'bill', 'dirty'];
+const start = ['on', 'free', 'on', 'bill', 'on', 'ready', 'free', 'on', 'dirty', 'on'];
+T.forEach((t, i) => { t.st = start[i]; t.g = t.st === 'free' || t.st === 'dirty' ? 0 : Math.max(1, SH[t.s].n - (i % 2)); t.m = 10 + (i * 13) % 70; });
+function chairs(sh) {
+  if (sh.k === 'c') { const R = sh.r + 17, off = sh.n === 2 ? 0 : Math.PI / 4; return Array.from({ length: sh.n }, (_, i) => { const a = off + i / sh.n * Math.PI * 2; return [Math.cos(a) * R, Math.sin(a) * R, a * 180 / Math.PI + 90]; }); }
+  if (sh.n === 4) return [[0, -sh.h / 2 - 16, 0], [sh.w / 2 + 16, 0, 90], [0, sh.h / 2 + 16, 180], [-sh.w / 2 - 16, 0, 270]];
+  const per = sh.n / 2, out = [];
+  for (let i = 0; i < per; i++) out.push([-sh.w / 2 + sh.w * (i + .5) / per, -sh.h / 2 - 16, 0]);
+  for (let i = 0; i < per; i++) out.push([-sh.w / 2 + sh.w * (i + .5) / per, sh.h / 2 + 16, 180]);
+  return out;
+}
+function cls(t) { return 'tb' + (t.st === 'free' ? '' : t.st === 'dirty' ? ' dirty' : ' on') + (t.st === 'bill' ? ' bill' : '') + (t.st === 'ready' ? ' ready' : ''); }
+function tableSvg(t) {
+  const sh = SH[t.s], box = sh.k === 'c' ? `r="${sh.r}"` : `x="${-sh.w / 2}" y="${-sh.h / 2}" width="${sh.w}" height="${sh.h}" rx="16"`, tag = sh.k === 'c' ? 'circle' : 'rect';
+  const half = sh.k === 'c' ? sh.r : sh.h / 2, prog = Math.min(100, 4 + t.m * 0.9).toFixed(1);
+  const ch = chairs(sh).map(([x, y, r], i) => `<rect class="ch${i < t.g ? ' g' : ''}" x="-15" y="-7" width="30" height="14" rx="6" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r.toFixed(1)})"/>`).join('');
+  const label = t.st === 'bill' ? 'Cuenta' : 'Platos listos', fw = label.length * 8.8 + 28;
+  return `<g class="${cls(t)}" id="t${t.i}" transform="translate(${t.x} ${t.y})"><g class="tbi">${ch}<${tag} class="su" ${box}/><${tag} class="ring" ${box} pathLength="100" stroke-dasharray="${prog} 100"${sh.k === 'c' ? ' transform="rotate(-90)"' : ''}/><text class="n">${t.n}</text></g><g transform="translate(0 ${-half - 46})"><g class="flag"><rect x="${-fw / 2}" y="-14" width="${fw}" height="28" rx="14"/><text>${label}</text></g></g></g>`;
+}
+const plant = (x, y, r) => `<g class="plant"><circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x + r * .7}" cy="${y - r * .55}" r="${r * .72}"/><circle cx="${x - r * .6}" cy="${y - r * .5}" r="${r * .6}"/></g>`;
+const svg = $('#floor');
+const mq = matchMedia('(max-width:700px)');
+const setVB = () => svg.setAttribute('viewBox', mq.matches ? '60 70 800 470' : '0 0 1440 560');
+setVB(); if (mq.addEventListener) mq.addEventListener('change', setVB);
+svg.innerHTML = `<defs><pattern id="tiles" width="48" height="48" patternUnits="userSpaceOnUse"><path class="tile" d="M48 0H0V48" fill="none" stroke-width="1.5"/></pattern><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#173d30"/><line x1="0" y1="0" x2="0" y2="10" stroke="#2b5747" stroke-width="4"/></pattern></defs>
+  <rect class="room" x="0" y="0" width="1440" height="560"/><rect x="0" y="0" width="1440" height="560" fill="url(#tiles)"/>
+  <g class="fx"><rect x="1150" y="400" width="250" height="80" rx="14"/><text x="1275" y="440">Pase de cocina</text></g>
+  ${plant(40, 528, 24)}${plant(1110, 520, 18)}${plant(560, 530, 16)}${plant(1410, 330, 20)}
+  ${T.map(tableSvg).join('')}`;
+function advance() {
+  const t = T[Math.floor(Math.random() * T.length)], sh = SH[t.s];
+  const k = LIFE.indexOf(t.st), next = LIFE[(k + 1) % LIFE.length];
+  t.st = next;
+  if (next === 'on') { t.g = Math.max(1, sh.n - Math.floor(Math.random() * 2)); t.m = 2; }
+  else if (next === 'free' || next === 'dirty') { t.g = 0; t.m = 0; }
+  else t.m = Math.min(110, t.m + 25);
+  const el = document.getElementById('t' + t.i);
+  if (!el) return;
+  el.outerHTML = tableSvg(t);
+  const nel = document.getElementById('t' + t.i);
+  if (nel) { nel.classList.add('pop'); setTimeout(() => nel.classList.remove('pop'), 700); }
+}
+
+/* Avisos del copiloto en el inicio */
+const NOTES = [
+  ['var(--mint)', 'Mesa 3: platos listos para servir', 'Avisamos a Andrés'],
+  ['var(--orchid)', 'Laura Méndez llega a las 8:02 p. m.', 'Mesa 4. Alergia: mariscos'],
+  ['var(--saffron)', 'Bre-B: $330.000 recibidos', 'Mesa 5, tiquete POS electrónico enviado'],
+  ['var(--tomato)', 'Mesa 11 lleva 16 min en cocina', 'Ofrece algo mientras sale'],
+  ['var(--mint)', 'Nuevo pedido por WhatsApp', 'Camila Ortiz, $61.000, ya pagó'],
+  ['var(--saffron)', 'Chicharrón: quedan 6 porciones', 'A este ritmo se acaba hacia las 9:20 p. m.'],
+];
+const notes = $('#notes');
+let ni = 0;
+const noteHtml = n => `<div class="note" style="--c:${n[0]}"><i></i><div><b>${n[1]}</b><small>${n[2]}</small></div></div>`;
+notes.innerHTML = [0, 1, 2].map(i => noteHtml(NOTES[i])).join('');
+function rotateNote() {
+  const first = notes.firstElementChild; if (!first) return;
+  first.classList.add('out');
+  setTimeout(() => { first.remove(); ni = (ni + 1) % NOTES.length; notes.insertAdjacentHTML('beforeend', noteHtml(NOTES[(ni + 2) % NOTES.length])); }, 480);
+}
+if (!reduced) { setInterval(advance, 1700); setInterval(rotateNote, 3600); }
+
+/* Riel de comandas */
+const TK = [
+  { t: 'Mesa 3', s: 'Andrés, salón', time: '18:10', c: 'late', items: [['2', 'Bandeja paisa'], ['1', 'Mojarra frita'], ['1', 'Hamburguesa de la casa', 'Tres cuartos, sin cebolla']] },
+  { t: 'Mesa 11', s: 'Caro, terraza', time: '12:40', c: 'warn', items: [['2', 'Bandeja paisa'], ['1', 'Chicharrón con arepa'], ['1', 'Empanadas de pipián']] },
+  { t: 'Mesa 4', s: 'Juli, salón', time: '1:05', c: '', items: [['1', 'Churrasco 400 g', 'Tres cuartos, patacón'], ['1', 'Lulada'], ['1', 'Ensalada de quinua y maní']] },
+];
+const track = $('#ktrack');
+const tkHtml = (k, i) => `<article class="tkw ${k.c}" data-i="${i}"><span class="clip" aria-hidden="true"></span><div class="tkt"><header class="hd"><div><b>${k.t}</b><span>${k.s}</span></div><b>${k.time}</b></header>${k.items.map(([q, n, note]) => `<button class="ki" type="button" aria-pressed="false"><b>${q}</b><span>${n}${note ? `<br><span class="tape">${note}</span>` : ''}</span></button>`).join('')}<button class="bump" type="button">Listo</button></div></article>`;
+track.innerHTML = TK.map(tkHtml).join('');
+track.addEventListener('click', e => {
+  const ki = e.target.closest('.ki');
+  if (ki) { const on = ki.classList.toggle('done'); ki.setAttribute('aria-pressed', String(on)); return; }
+  const b = e.target.closest('.bump'); if (!b) return;
+  const w = b.closest('.tkw'), i = +w.dataset.i;
+  const back = () => { w.outerHTML = tkHtml(TK[i], i); };
+  if (reduced) { back(); return; }
+  w.classList.add('out'); setTimeout(back, 1400);
+});
+
+/* QR de ejemplo */
+{
+  let s = 20240203; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, n = 21;
+  const inF = (x, y) => (x < 8 && y < 8) || (x >= n - 8 && y < 8) || (x < 8 && y >= n - 8);
+  let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!inF(x, y) && rnd() < .47) d += `M${x} ${y}h1v1h-1z`;
+  const f = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`;
+  $('#qr').innerHTML = `<rect x="-2" y="-2" width="25" height="25" fill="#fff"/><g fill="#1A1D1B"><path d="${d}"/>${f(0, 0)}${f(n - 7, 0)}${f(0, n - 7)}</g>`;
+}
+
+/* Formulario de demo */
+$('#dform').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#f-name').value.trim(), rest = $('#f-rest').value.trim(), phone = $('#f-phone').value.trim(), msg = $('#fmsg');
+  if (!name || !rest || !phone) { msg.className = 'msg'; msg.textContent = 'Escribe tu nombre, el restaurante y tu WhatsApp para pedir la demo.'; return; }
+  msg.className = 'msg ok';
+  msg.textContent = `Gracias, ${name}. En esta versión de prueba la solicitud de ${rest} todavía no se envía: falta conectar el formulario.`;
+});
+}
+</script>
+</body>
+</html>
