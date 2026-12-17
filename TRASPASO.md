@@ -1,0 +1,49 @@
+# Traspaso a Claude Code: estado de Mise al 17 de diciembre de 2026
+
+Lee también `CLAUDE.md` (decisiones, sistema visual, código y reglas legales) y `README.md`.
+
+## Dónde está cada cosa
+
+| Qué | Dónde |
+|---|---|
+| Código (fuente de verdad) | Repositorio `bayronlondonoc/websites-examples`, carpeta `pos-restaurantes/`, rama `main` |
+| App en GitHub Pages | https://bayronlondonoc.github.io/websites-examples/pos-restaurantes/app/ |
+| Landing | https://bayronlondonoc.github.io/websites-examples/pos-restaurantes/ |
+| App en Vercel | https://mise-pos-medellin.vercel.app/app/ |
+| Proyecto de Vercel | `mise-pos-medellin` (id `prj_aafdoRFA3g9zt3uwXurFwDcpmGk6`), equipo Lemont Group SAS (`team_JIYFdFhGG2JDemcfdUF693aK`, slug `bayronlondonoc`). Root Directory `pos-restaurantes`, sin build, Node 24, solo despliega si cambia `pos-restaurantes` |
+| Plano con fotos dentro de Claude (versión de Bayron) | https://claude.ai/artifact/WVTgx5f2gpw4885T4W5anR, código en `plano/index.html` |
+| Mise dentro de Claude (copia de revisión) | https://claude.ai/artifact/FrAcEKw8PZxHXfDJB7xMjG |
+
+Cada `git push` a `main` publica en GitHub Pages y en Vercel. El repositorio tiene otras webs (hoteles, cotizaciones): toca solo `pos-restaurantes/` y haz `git pull --rebase` antes de subir.
+
+La carpeta `Proyectos IA/POS Restaurantes` del computador era una copia, no un clon de git. Para trabajar con Claude Code, clona el repositorio y trabaja en `websites-examples/pos-restaurantes`. En esa copia vieja sobran `app/app.js` y `app/data.js` (versión de ejemplo antigua).
+
+## Qué está hecho
+
+1. **App en limpio con registro** de 5 pasos: restaurante, carta, salón, equipo y listo. Datos en `localStorage` por equipo, sincronizados entre pestañas.
+2. **Plano con fotos dentro de la app** (`app/plano.html`, abierto en iframe desde el registro, Ajustes › Salón y el salón vacío). Cámara (`capture="environment"`), hasta 6 fotos (1400 px, JPEG 0,8), IA por `api/plano.js`, editor de mesas y zonas, "Usar este plano" directo al salón, tutorial propio. Sin IA conectada se puede armar el plano a mano.
+3. **Función de Vercel `api/plano.js`**: recibe `{ fotos, pista }`, llama a la API de Claude (`claude-sonnet-5-5`, `anthropic-version: 2023-06-01`), devuelve `{ plan }`. Valida CORS (GitHub Pages de Bayron y su propio dominio), limita 12 planos por hora por conexión, registra tokens en los logs. `vercel.json` da 60 s máximos.
+4. **`app/config.js`**: en `*.vercel.app` usa la función del mismo sitio; en cualquier otro lugar usa `https://mise-pos-medellin.vercel.app`.
+5. **Pegar un plano** (hoja secundaria): para planos hechos en la versión de Claude.
+6. **Recorrido guiado de toda la app** (`TOUR_STEPS` en `js/setup.js`): se abre solo al terminar el registro y una vez por equipo; se repite desde Ajustes, Buscar y el pie del menú.
+7. **Quitar mesas**: en Editar plano, tocar una mesa abre su hoja; "Quitar mesa" pide confirmación (`etdel` → `etdelgo`). No deja si está ocupada o reservada. Las ventas guardan el nombre de la mesa en `label`.
+8. **Arreglos de celular**: botones de la barra superior, pestañas de Ajustes y riel vacío de cocina.
+9. **Guías en imagen** para clientes: `docs/guia-mise.png` y `docs/guia-plano-con-fotos.png`.
+
+## Qué falta, en orden
+
+1. **Conectar la llave de la IA.** Bayron crea una llave nueva (`mise-plano`) en platform.claude.com/settings/keys y la guarda en Vercel como variable Secret `ANTHROPIC_API_KEY` (Production). Luego hay que volver a desplegar. La llave nunca va en el código ni en el chat. Ponerle tope de gasto mensual en la consola.
+2. **Verificar en vivo.** `POST https://mise-pos-medellin.vercel.app/api/plano` con `{}` debe dar 400 `fotos` cuando la llave esté (hoy da 503 `sin_llave`). Después, prueba real con fotos de un salón y ajuste del pedido a la IA si hace falta.
+3. **Fase 2: varios equipos con Supabase** (salón, cocina y caja en equipos distintos). Ver la sección en `CLAUDE.md`. Es lo que bloquea la prueba real con el restaurante.
+4. **Limitar planos por restaurante** cuando haya usuarios (Supabase), en lugar de por conexión.
+5. Después: proveedor DIAN, Bre-B con QR, datáfono, WhatsApp, Rappi y DiDi Food.
+
+## Cómo se probó (para repetirlo en local)
+
+Se probó con Playwright y Chrome, con la IA simulada (interceptando `**/api/plano`):
+- Registro completo, comanda, comanda escrita, cocina, cobro con división, pedidos, clientes, inventario, pulso, ajustes, exportar e importar, sincronización entre dos pestañas, vista de celular sin desbordes.
+- Plano con fotos dentro de la app: abrir, tomar o subir fotos, crear, mover una mesa, usar, volver, aviso sin IA, bloqueo con mesas ocupadas, celular.
+- Recorrido en computador, tablet y celular; quitar mesas desde el plano y desde Ajustes.
+- La función `api/plano.js` contra una API simulada: CORS, sin llave, sin fotos, foto dañada, IA ocupada, respuesta sin plano y límite por hora.
+
+Para servir en local: `npx serve pos-restaurantes` y abrir `/app/`. Para probar la función en local: `vercel dev` dentro de `pos-restaurantes` con `ANTHROPIC_API_KEY` en `.env.local` (nunca subir ese archivo).
