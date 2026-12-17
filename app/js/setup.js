@@ -122,7 +122,7 @@ function edSalon() {
   const zs = zoneList();
   return `<div class="ajf wide">${zs.length ? zs.map(z => { const ts = tableList(z.id); return `<div class="panel zpan"><div class="zph"><div><h3>${esc(z.n)}</h3><p class="sub">${z.kind === 'barra' ? `${ts.length} ${plural(ts.length, 'puesto', 'puestos')} de barra` : `${ts.length} ${plural(ts.length, 'mesa', 'mesas')}, ${sum(ts, t => (SH[t.shape] || SH.q4).seats)} puestos`}</p></div><div class="acts"><button class="btn gh sm" data-a="zoneedit" data-id="${z.id}">Renombrar</button><button class="btn gh sm" data-a="zonelay" data-id="${z.id}">Reacomodar plano</button></div></div>
     <div class="chips">${ts.map(t => `<button data-a="tbledit" data-id="${t.id}"${live(t) ? ' class="busy"' : ''}>${z.kind === 'barra' ? esc(t.n) : `Mesa ${esc(t.n)}`}${z.kind === 'barra' ? '' : `<em class="seats">${(SH[t.shape] || SH.q4).seats}</em>`}</button>`).join('')}<button class="sug" data-a="tbladdz" data-id="${z.id}">+ ${z.kind === 'barra' ? 'Puesto' : 'Mesa'}</button></div></div>`; }).join('') : '<p class="sub">Aún no tienes zonas.</p>'}
-  <div class="acts"><button class="btn pri" data-a="planed">Plano con fotos</button><button class="btn" data-a="zonenew">Agregar zona</button><button class="btn gh" data-a="plan">Pegar un plano</button><button class="btn gh" data-a="go" data-id="salon">Ver el plano</button></div><p class="fine">Con Plano con fotos tomas fotos del salón y la IA propone dónde va cada mesa; ahí mismo las acomodas. En el salón, con Editar plano, también las mueves arrastrándolas.</p></div>`;
+  <div class="acts"><button class="btn pri" data-a="planed">Plano con fotos</button><button class="btn" data-a="zonenew">Agregar zona</button><button class="btn gh" data-a="plan">Pegar un plano</button><button class="btn gh" data-a="go" data-id="salon">Ver el plano</button></div><p class="fine">Con Plano con fotos tomas fotos del salón y la IA propone dónde va cada mesa; ahí mismo las acomodas. En el salón, con Editar plano, también las mueves arrastrándolas. Toca una mesa para cambiarle el nombre o los puestos, o para quitarla.</p></div>`;
 }
 function edEquipo() {
   const ss = staffList();
@@ -244,7 +244,7 @@ const TOUR_STEPS = [
   { v: 'salon', el: ['#nav'], t: 'Tu menú', p: 'Desde aquí pasas por todo Mise: el salón, la cocina, los pedidos, los clientes, el inventario, el pulso del día y los ajustes. Te mostramos cada parte en un minuto.' },
   { v: 'salon', el: ['#main .fl', '#main .tgrid'], t: 'El salón', p: 'Cada mesa cambia de color según su estado: libre, ocupada, pidió la cuenta, reservada o por limpiar. Toca una mesa libre para sentar a los clientes o para reservarla.' },
   { v: 'salon', el: ['#main .fl .tb', '#main .tcard'], t: 'La mesa', p: 'Al tocar una mesa ocupada se abre su comanda: eliges los platos con término, opciones y notas, y los mandas a la cocina. Cuando pidan la cuenta, cobras desde ahí mismo: Mise pregunta la propina, divide la cuenta y registra efectivo, tarjeta o Bre-B.' },
-  { v: 'salon', el: ['#top [data-a=edit]'], when: () => innerWidth > 760, t: 'Zonas y plano', p: () => `${zoneList().length > 1 ? 'Arriba cambias de zona. ' : ''}Con Editar plano acomodas las mesas arrastrándolas. En Ajustes, Salón, con Plano con fotos, la IA arma el plano a partir de fotos del salón.` },
+  { v: 'salon', el: ['#top [data-a=edit]'], when: () => innerWidth > 760, t: 'Zonas y plano', p: () => `${zoneList().length > 1 ? 'Arriba cambias de zona. ' : ''}Con Editar plano acomodas las mesas arrastrándolas, o tocas una para cambiarle los puestos o quitarla. En Ajustes, Salón, con Plano con fotos, la IA arma el plano a partir de fotos del salón.` },
   { v: 'salon', el: ['#side'], t: 'Lo que pasa ahora', p: 'Aquí ves las ventas del día, la ocupación, lo que necesita atención, las próximas reservas y la actividad.' },
   { v: 'kds', el: ['#main .kmain', '#main'], t: 'Cocina', p: 'Las comandas llegan aquí como papeles en un riel, separadas por estación: caliente, fría y bar. Cambian de color a los 8 y a los 15 minutos. Cuando la cocina marca un plato como listo, el mesero lo ve en el salón.' },
   { v: 'pedidos', el: ['#top [data-a=pednew]', '#main [data-a=pednew]', '#main'], t: 'Pedidos', p: 'Para llevar y a domicilio. Con Nuevo pedido anotas quién pide, el teléfono y la dirección. El pedido pasa por la cocina y se cobra como una mesa.' },
@@ -387,8 +387,8 @@ function renderTableForm() {
   openSheet(`<h2 class="shh">${z.kind === 'barra' ? 'Puesto de barra' : 'Mesa'} ${esc(t.n)}</h2><p class="shp">${esc(z.n || '')}</p>
   <label class="fld"><span>Nombre o número</span><input id="et-n" value="${esc(ED.n)}" autocomplete="off" maxlength="12"></label>
   ${z.kind === 'barra' ? '' : `<div class="fld"><span>Puestos</span><div class="chips">${[2, 4, 6, 8].map(s => `<button data-a="ets" data-id="${s}" aria-pressed="${ED.seats === s}">${s}</button>`).join('')}</div></div>`}
-  ${busy ? '<p class="fine">Está ocupada o reservada: para eliminarla, primero libérala.</p>' : ''}
-  <div class="shact">${busy ? '' : '<button class="btn gh" data-a="etdel">Eliminar</button>'}<button class="btn gh" data-a="sclose">Cancelar</button><button class="btn pri" data-a="etsave">Guardar</button></div>`);
+  ${busy ? '<p class="fine">Está ocupada o reservada: para quitarla, primero libérala.</p>' : ''}
+  <div class="shact">${busy ? '' : `<button class="btn gh bad-t" data-a="etdel">${z.kind === 'barra' ? 'Quitar puesto' : 'Quitar mesa'}</button>`}<button class="btn gh" data-a="sclose">Cancelar</button><button class="btn pri" data-a="etsave">Guardar</button></div>`);
 }
 function ingForm(id) {
   const i = id && ingr(id);

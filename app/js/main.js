@@ -295,7 +295,17 @@ const A = {
     t.n = n; if ((zone(t.zone) || {}).kind !== 'barra') t.shape = SHAPE_OF[ED.seats] || 'q4';
     closeSheet(); commit(); toast('Mesa guardada', 'ok');
   },
-  etdel: () => { const t = ED && tab(ED.id); if (!t || live(t)) return; delete D.tables[t.id]; delete D.orders[t.id]; vals(D.res).forEach(r => { if (r.table === t.id) r.table = null; }); closeSheet(); commit(); toast('Mesa eliminada', 'ok'); },
+  etdel: () => {
+    const t = ED && tab(ED.id); if (!t || live(t) || t.st === 'res') return;
+    const bar = (zone(t.zone) || {}).kind === 'barra';
+    confirmSheet(`¿Quitar ${bar ? 'el puesto' : 'la mesa'} ${esc(t.n)}?`, 'Sale del plano y de la lista de mesas. Las ventas que ya tuvo se quedan en el historial.', 'etdelgo', t.id, bar ? 'Quitar puesto' : 'Quitar mesa');
+  },
+  etdelgo: id => {
+    const t = tab(id); if (!t || live(t) || t.st === 'res') { closeSheet(); return; }
+    const bar = (zone(t.zone) || {}).kind === 'barra', what = `${bar ? 'Puesto' : 'Mesa'} ${t.n} ${bar ? 'quitado' : 'quitada'}`;
+    delete D.tables[t.id]; delete D.orders[t.id]; vals(D.res).forEach(r => { if (r.table === t.id) r.table = null; });
+    feed('setup', `${what} del salón`); closeSheet(); commit(); toast(what, 'ok');
+  },
   stdel: id => { const s = waiter(id); if (!s) return; s.off = true; commit(); toast(`${s.n} salió del equipo`, 'ok'); },
   expgo: () => exportData(),
   impgo: () => { const i = $('#impf'); if (i) { i.value = ''; i.click(); } },
@@ -353,7 +363,6 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a;
   if (el.getAttribute('aria-disabled') === 'true') { if (a === 'prod') toast(`${pname(el.dataset.id)} está agotado`, 'bad'); return; }
-  if (U.edit && a === 'table') return;
   const f = A[a]; if (!f) return;
   try { f(el.dataset.id, el, e); } catch (err) { console.error(err); toast('Algo falló. Intenta de nuevo.', 'bad'); }
 });
@@ -437,18 +446,19 @@ document.addEventListener('pointerdown', e => {
   const g = e.target.closest && e.target.closest('.fl .tb'); if (!g) return;
   const svg = g.ownerSVGElement, t = tab(g.dataset.id); if (!svg || !t) return;
   const pt = svgPt(svg, e);
-  drag = { g, svg, t, dx: pt.x - t.x, dy: pt.y - t.y };
-  g.classList.add('drag');
+  drag = { g, svg, t, dx: pt.x - t.x, dy: pt.y - t.y, sx: e.clientX, sy: e.clientY, moved: false };
   try { g.setPointerCapture(e.pointerId); } catch (err) {}
   e.preventDefault();
 });
 document.addEventListener('pointermove', e => {
   if (!drag) return;
+  if (!drag.moved) { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return; drag.moved = true; drag.g.classList.add('drag'); }
   const pt = svgPt(drag.svg, e);
   drag.t.x = Math.round(clamp(pt.x - drag.dx, 70, 890)); drag.t.y = Math.round(clamp(pt.y - drag.dy, 70, 760));
   drag.g.setAttribute('transform', `translate(${drag.t.x} ${drag.t.y})`);
 });
-const endDrag = () => { if (!drag) return; drag.g.classList.remove('drag'); drag = null; save(); };
+let lastDrag = 0;
+const endDrag = () => { if (!drag) return; const d = drag; drag = null; d.g.classList.remove('drag'); if (d.moved) { lastDrag = Date.now(); save(); } };
 document.addEventListener('pointerup', endDrag);
 document.addEventListener('pointercancel', endDrag);
 

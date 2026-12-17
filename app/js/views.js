@@ -155,12 +155,13 @@ function vSalon() {
   const pg = U.pendingGuest && guest(U.pendingGuest);
   return `<section class="salon"><div class="fwrap">
     ${pg ? `<div class="banner">Elige una mesa libre para ${esc(pg.n)}.<button class="btn gh sm" data-a="pgcancel">Cancelar</button></div>` : ''}
-    ${U.edit ? `<div class="banner ok">Arrastra las mesas para acomodar ${esc((zone(U.zone) || {}).n || 'el plano')}.<span class="acts" style="margin-left:auto"><button class="btn gh sm" data-a="tbladd">Agregar mesa</button><button class="btn sm" data-a="edit">Listo</button></span></div>` : ''}
+    ${U.edit ? `<div class="banner ok">Arrastra las mesas para acomodar ${esc((zone(U.zone) || {}).n || 'el plano')}. Toca una para cambiarle los puestos o quitarla.<span class="acts" style="margin-left:auto"><button class="btn gh sm" data-a="tbladd">Agregar mesa</button><button class="btn sm" data-a="edit">Listo</button></span></div>` : ''}
     <div class="legend"><span><i style="--c:var(--line2)"></i>Libres ${cnt('free')}</span><span><i style="--c:var(--mint);--f:#1D4A3A"></i>Ocupadas ${cnt('seated')}</span><span><i style="--c:var(--saffron);--f:#4A4422"></i>Pidieron la cuenta ${cnt('bill')}</span><span><i style="--c:var(--orchid)"></i>Reservadas ${cnt('res')}</span><span><i style="--c:#3E6656;--f:#173d30"></i>Por limpiar ${cnt('dirty')}</span></div>
     <div class="floor" id="floor">${floorSvg(U.zone)}${tableCards(U.zone)}</div></div><aside class="side" id="side">${sidePanel()}</aside></section>`;
 }
 function openTable(id) {
-  const t = tab(id); if (!t || U.edit) return;
+  const t = tab(id); if (!t) return;
+  if (U.edit) { if (Date.now() - lastDrag > 350 && t.zone !== '_ped') tableForm(id); return; }
   if (t.zone !== '_ped') U.zone = t.zone;
   if (t.st === 'free') { seatSheet(id); return; }
   if (U.pendingGuest) { toast(`La mesa ${t.n} no está libre. Elige otra.`, 'warn'); return; }
