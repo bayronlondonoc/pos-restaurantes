@@ -17,15 +17,15 @@ Punto de venta para restaurantes a la mesa en Medellín. La carpeta tiene la app
 
 ## En línea
 
-- Landing: https://bayronlondonoc.github.io/websites-examples/pos-restaurantes/
-- App: https://bayronlondonoc.github.io/websites-examples/pos-restaurantes/app/
+- Landing: https://bayronlondonoc.github.io/pos-restaurantes/
+- App: https://bayronlondonoc.github.io/pos-restaurantes/app/
 - Plano con fotos (dentro de Claude, en la cuenta de Bayron): https://claude.ai/artifact/WVTgx5f2gpw4885T4W5anR
 
-Se publican desde la carpeta `pos-restaurantes` del repositorio `bayronlondonoc/websites-examples` (GitHub Pages).
+Se publican desde el repositorio `bayronlondonoc/pos-restaurantes` (GitHub Pages, rama `main`, raíz). Hasta el 17 de diciembre de 2026 vivía en la carpeta `pos-restaurantes/` de `bayronlondonoc/websites-examples`; se separó con su historial.
 
 ## Conectar la IA del plano (Vercel)
 
-1. En Vercel, crea un proyecto nuevo importando el repositorio `bayronlondonoc/websites-examples` y elige `pos-restaurantes` como carpeta raíz (Root Directory). No necesita comando de build.
+1. En Vercel, crea un proyecto nuevo importando el repositorio `bayronlondonoc/pos-restaurantes`, con la carpeta raíz (Root Directory) vacía. No necesita comando de build.
 2. En la consola de Claude (platform.claude.com) crea una llave de API y ponle un límite de gasto mensual.
 3. En el proyecto de Vercel agrega la variable de entorno `ANTHROPIC_API_KEY` con esa llave y vuelve a desplegar.
 4. Mise queda en `https://<proyecto>.vercel.app/app/` con la IA funcionando. Para que también funcione desde GitHub Pages, pon el dominio del proyecto en `app/config.js` (`window.MISE_API`).

@@ -6,17 +6,17 @@ Lee también `CLAUDE.md` (decisiones, sistema visual, código y reglas legales) 
 
 | Qué | Dónde |
 |---|---|
-| Código (fuente de verdad) | Repositorio `bayronlondonoc/websites-examples`, carpeta `pos-restaurantes/`, rama `main` |
-| App en GitHub Pages | https://bayronlondonoc.github.io/websites-examples/pos-restaurantes/app/ |
-| Landing | https://bayronlondonoc.github.io/websites-examples/pos-restaurantes/ |
+| Código (fuente de verdad) | Repositorio `bayronlondonoc/pos-restaurantes`, rama `main` (antes carpeta `pos-restaurantes/` de `websites-examples`; separado el 17 de diciembre de 2026 con su historial) |
+| App en GitHub Pages | https://bayronlondonoc.github.io/pos-restaurantes/app/ |
+| Landing | https://bayronlondonoc.github.io/pos-restaurantes/ |
 | App en Vercel | https://mise-pos-medellin.vercel.app/app/ |
-| Proyecto de Vercel | `mise-pos-medellin` (id `prj_aafdoRFA3g9zt3uwXurFwDcpmGk6`), equipo Lemont Group SAS (`team_JIYFdFhGG2JDemcfdUF693aK`, slug `bayronlondonoc`). Root Directory `pos-restaurantes`, sin build, Node 24, solo despliega si cambia `pos-restaurantes` |
+| Proyecto de Vercel | `mise-pos-medellin` (id `prj_aafdoRFA3g9zt3uwXurFwDcpmGk6`), equipo Lemont Group SAS (`team_JIYFdFhGG2JDemcfdUF693aK`, slug `bayronlondonoc`). Conectado al repositorio `bayronlondonoc/pos-restaurantes`, Root Directory vacío, sin build, Node 24 |
 | Plano con fotos dentro de Claude (versión de Bayron) | https://claude.ai/artifact/WVTgx5f2gpw4885T4W5anR, código en `plano/index.html` |
 | Mise dentro de Claude (copia de revisión) | https://claude.ai/artifact/FrAcEKw8PZxHXfDJB7xMjG |
 
-Cada `git push` a `main` publica en GitHub Pages y en Vercel. El repositorio tiene otras webs (hoteles, cotizaciones): toca solo `pos-restaurantes/` y haz `git pull --rebase` antes de subir.
+Cada `git push` a `main` publica en GitHub Pages y en Vercel. El repositorio es solo de Mise.
 
-La carpeta `Proyectos IA/POS Restaurantes` del computador era una copia, no un clon de git. Para trabajar con Claude Code, clona el repositorio y trabaja en `websites-examples/pos-restaurantes`. En esa copia vieja sobran `app/app.js` y `app/data.js` (versión de ejemplo antigua).
+La carpeta `Proyectos IA/POS Restaurantes` del computador era una copia, no un clon de git. Para trabajar con Claude Code, clona `bayronlondonoc/pos-restaurantes` y trabaja en la raíz. En esa copia vieja sobran `app/app.js` y `app/data.js` (versión de ejemplo antigua).
 
 ## Qué está hecho
 
