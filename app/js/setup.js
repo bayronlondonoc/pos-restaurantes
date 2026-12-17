@@ -166,7 +166,13 @@ function planSheet() { PI = { t: '', pl: null }; renderPlanSheet(); }
 function renderPlanSheet() {
   const busy = planBusy(), has = tableList().length > 0;
   openSheet(`<h2 class="shh">Importar plano</h2>
-  <p class="shp">Toma fotos del salón en Plano con fotos, copia el plano que arma y pégalo aquí. Las mesas quedan donde las dejaste.</p>
+  <p class="shp">Arma el plano con fotos de tu salón y tráelo a Mise en cuatro pasos.</p>
+  <ol class="pisteps">
+    <li><div><b>Abre Plano con fotos en el celular</b><span>Con el botón de abajo. La primera vez te muestra cómo se usa.</span></div></li>
+    <li><div><b>Toma las fotos</b><span>La primera desde la entrada, mirando hacia el fondo, y después una desde cada esquina, sin clientes.</span></div></li>
+    <li><div><b>Crea el plano y ajústalo</b><span>La IA propone las mesas con sus puestos; arrástralas a su lugar si hace falta.</span></div></li>
+    <li><div><b>Copia el plano y pégalo aquí</b><span>Toca Copiar plano y pégalo en la casilla de abajo. Las mesas quedan como las dejaste.</span></div></li>
+  </ol>
   <div class="acts"><a class="btn gh sm" href="${PLANO_URL}" target="_blank" rel="noopener">Abrir Plano con fotos</a><button class="btn gh sm" data-a="pifile">Elegir archivo</button></div>
   <label class="fld"><span>Plano</span><textarea id="pi-t" rows="4" spellcheck="false" autocomplete="off" placeholder="Pega aquí el plano">${esc(PI.t)}</textarea></label>
   <div id="pi-prev">${planPreview()}</div>
@@ -200,6 +206,94 @@ function wzPlano() {
   <div class="acts"><button class="btn gh" data-a="plan">Usar otro plano</button><button class="btn gh" data-a="planoff">Armarlo por cantidades</button></div>
   <div class="wzact"><button class="btn gh" data-a="wzback">Atrás</button><button class="btn pri" data-a="wznext">Continuar</button></div>`;
 }
+
+/* ---------- recorrido: cómo se usa Mise ---------- */
+const TOUR_KEY = 'mise-recorrido';
+let TOUR = null;
+const tourSeen = () => { try { return !!localStorage.getItem(TOUR_KEY); } catch (e) { return true; } };
+const isVis = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+const pickEl = sels => sels.find(s => isVis($(s))) || null;
+const TOUR_STEPS = [
+  { v: 'salon', el: ['#nav'], t: 'Tu menú', p: 'Desde aquí pasas por todo Mise: el salón, la cocina, los pedidos, los clientes, el inventario, el pulso del día y los ajustes. Te mostramos cada parte en un minuto.' },
+  { v: 'salon', el: ['#main .fl', '#main .tgrid'], t: 'El salón', p: 'Cada mesa cambia de color según su estado: libre, ocupada, pidió la cuenta, reservada o por limpiar. Toca una mesa libre para sentar a los clientes o para reservarla.' },
+  { v: 'salon', el: ['#main .fl .tb', '#main .tcard'], t: 'La mesa', p: 'Al tocar una mesa ocupada se abre su comanda: eliges los platos con término, opciones y notas, y los mandas a la cocina. Cuando pidan la cuenta, cobras desde ahí mismo: Mise pregunta la propina, divide la cuenta y registra efectivo, tarjeta o Bre-B.' },
+  { v: 'salon', el: ['#top [data-a=edit]'], when: () => innerWidth > 760, t: 'Zonas y plano', p: () => `${zoneList().length > 1 ? 'Arriba cambias de zona. ' : ''}Con Editar plano acomodas las mesas arrastrándolas, y en Ajustes, Salón, puedes traer un plano hecho con fotos del salón.` },
+  { v: 'salon', el: ['#side'], t: 'Lo que pasa ahora', p: 'Aquí ves las ventas del día, la ocupación, lo que necesita atención, las próximas reservas y la actividad.' },
+  { v: 'kds', el: ['#main .kmain', '#main'], t: 'Cocina', p: 'Las comandas llegan aquí como papeles en un riel, separadas por estación: caliente, fría y bar. Cambian de color a los 8 y a los 15 minutos. Cuando la cocina marca un plato como listo, el mesero lo ve en el salón.' },
+  { v: 'pedidos', el: ['#top [data-a=pednew]', '#main [data-a=pednew]', '#main'], t: 'Pedidos', p: 'Para llevar y a domicilio. Con Nuevo pedido anotas quién pide, el teléfono y la dirección. El pedido pasa por la cocina y se cobra como una mesa.' },
+  { v: 'clientes', el: ['#top [data-a=gnew]', '#main [data-a=gnew]', '#main'], t: 'Clientes', p: 'Cada cliente guarda sus visitas, cuánto gasta, sus alergias, sus gustos y su cumpleaños. Se registra al sentarlo en una mesa o al tomar un pedido.' },
+  { v: 'inv', el: ['#top [data-a=ingnew]', '#main [data-a=ingnew]', '#main'], t: 'Inventario', p: 'Agrega tus insumos y la receta de cada plato. Mise descuenta lo que se vende, calcula el costo de cada plato y avisa lo que se va a acabar antes del cierre.' },
+  { v: 'pulso', el: ['#main .krow', '#main'], t: 'Pulso del día', p: 'Aquí ves cómo va el día: ventas, cuentas, ticket promedio, propinas y food cost, con la gráfica por hora y lo más vendido. Más abajo haces el cierre de caja.' },
+  { v: 'ajustes', el: ['#main .ajw > header', '#main'], t: 'Ajustes', p: 'Aquí cambias los datos del restaurante, la carta, el salón, el equipo, el cobro y las copias de seguridad. Con Ver cómo se usa Mise repites este recorrido cuando quieras.' },
+];
+function tourStart() {
+  if (TOUR || !D.setup.done) return;
+  if ($('#sheet').firstElementChild) closeSheet();
+  if (CMD) closeCmd();
+  if (CO) closeCO();
+  TOUR = { i: 0, seq: 0, sel: null, from: U.view === 'order' ? 'salon' : U.view, steps: TOUR_STEPS.filter(s => !s.when || s.when()) };
+  const h = document.createElement('div'); h.className = 'mtour'; h.id = 'mtour';
+  h.innerHTML = '<div class="mtour-hole" id="mtHole"></div><div class="mtour-card" id="mtCard" role="dialog" aria-modal="true" aria-labelledby="mtT" aria-describedby="mtP"><p class="mtn" id="mtN"></p><h2 id="mtT"></h2><p class="mtp" id="mtP"></p><div class="mtacts"><button class="btn gh" type="button" data-t="skip">Salir</button><div><button class="btn gh" type="button" data-t="back">Atrás</button><button class="btn pri" type="button" data-t="next">Siguiente</button></div></div></div>';
+  document.body.appendChild(h);
+  $('#app').inert = true;
+  tourGo(0);
+}
+async function tourGo(i) {
+  if (!TOUR || i < 0 || i >= TOUR.steps.length) return;
+  const s = TOUR.steps[i], seq = ++TOUR.seq; TOUR.i = i;
+  if (s.v === 'ajustes' && U.view !== 'ajustes') U.aj = 'rest';
+  if (U.view !== s.v) { go(s.v); await new Promise(r => setTimeout(r, reduced ? 60 : 460)); }
+  if (!TOUR || TOUR.seq !== seq) return;
+  TOUR.sel = pickEl(s.el);
+  const el = TOUR.sel && $(TOUR.sel); if (el) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  $('#mtN').textContent = `Paso ${i + 1} de ${TOUR.steps.length}`;
+  $('#mtT').textContent = s.t;
+  $('#mtP').textContent = typeof s.p === 'function' ? s.p() : s.p;
+  $('#mtour [data-t=back]').hidden = i === 0;
+  $('#mtour [data-t=next]').textContent = i === TOUR.steps.length - 1 ? 'Empezar' : 'Siguiente';
+  tourPlace(); setTimeout(tourPlace, 320);
+  $('#mtour [data-t=next]').focus({ preventScroll: true });
+}
+function tourPlace() {
+  if (!TOUR) return;
+  const hole = $('#mtHole'), card = $('#mtCard'); if (!hole || !card) return;
+  const vw = innerWidth, vh = innerHeight, el = TOUR.sel && $(TOUR.sel);
+  let r = null;
+  if (isVis(el)) { const b = el.getBoundingClientRect(); r = { top: Math.max(b.top - 6, 4), left: Math.max(b.left - 6, 4), bottom: Math.min(b.bottom + 6, vh - 4), right: Math.min(b.right + 6, vw - 4) }; }
+  hole.classList.toggle('none', !r);
+  Object.assign(hole.style, r ? { top: r.top + 'px', left: r.left + 'px', width: Math.max(0, r.right - r.left) + 'px', height: Math.max(0, r.bottom - r.top) + 'px' } : { top: vh / 2 + 'px', left: vw / 2 + 'px', width: '0px', height: '0px' });
+  const cw = card.offsetWidth, ch = card.offsetHeight, m = 14, cx = v => clamp(v, 12, vw - 12 - cw), cy = v => clamp(v, 12, vh - 12 - ch);
+  let pos = null;
+  if (r && vw > 760) pos = [[cx(r.left), r.bottom + m, r.bottom + m + ch <= vh - 12], [cx(r.left), r.top - m - ch, r.top - m - ch >= 12], [r.right + m, cy(r.top), r.right + m + cw <= vw - 12], [r.left - m - cw, cy(r.top), r.left - m - cw >= 12]].find(o => o[2]);
+  if (!pos) { const ov = y => (r ? Math.max(0, Math.min(y + ch, r.bottom) - Math.max(y, r.top)) : 0), bot = vh - ch - 12; pos = [(vw - cw) / 2, ov(bot) <= ov(12) ? bot : 12]; }
+  card.style.left = Math.round(pos[0]) + 'px'; card.style.top = Math.round(pos[1]) + 'px';
+}
+function tourEnd(done) {
+  if (!TOUR) return;
+  const from = TOUR.from; TOUR = null;
+  const h = $('#mtour'); if (h) h.remove();
+  $('#app').inert = false;
+  try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
+  go(done ? 'salon' : from);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('#mtour [data-t]'); if (!b || !TOUR) return;
+  const t = b.dataset.t;
+  if (t === 'next') { if (TOUR.i >= TOUR.steps.length - 1) tourEnd(true); else tourGo(TOUR.i + 1); }
+  else if (t === 'back') tourGo(TOUR.i - 1);
+  else tourEnd(false);
+});
+document.addEventListener('keydown', e => {
+  if (!TOUR) return;
+  e.stopPropagation();
+  if (e.key === 'Escape') { e.preventDefault(); tourEnd(false); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); $('#mtour [data-t=next]').click(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); if (TOUR.i > 0) tourGo(TOUR.i - 1); }
+  else if (e.key === 'Tab') { e.preventDefault(); const bs = $$('#mtCard button').filter(b => !b.hidden), i = bs.indexOf(document.activeElement); bs[(i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') e.preventDefault();
+}, true);
+addEventListener('resize', () => tourPlace());
+document.addEventListener('scroll', () => tourPlace(), true);
 
 /* ---------- formularios ---------- */
 function prodForm(id) {

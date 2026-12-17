@@ -313,6 +313,7 @@ const A = {
     save(); wzGo(WZ.step + 1);
   },
   plan: () => planSheet(),
+  tour: () => tourStart(),
   pifile: () => { const i = $('#plf'); if (i) { i.value = ''; i.click(); } },
   pigo: () => {
     if (!PI || !PI.pl || planBusy()) return;
@@ -324,7 +325,7 @@ const A = {
   },
   planoff: () => { zoneList().forEach(z => { delete z.els; }); if (WZ) WZ.zs = zsFromState(); commit(); },
   wzback: () => { save(); wzGo(WZ.step - 1); },
-  wzdone: () => { D.setup = { done: true, at: now() }; feed('setup', `${D.rest.name} empezó a usar Mise`); WZ = null; U.view = 'salon'; U.zone = null; commit(); toast(`Listo${D.rest.owner ? ', ' + D.rest.owner.split(' ')[0] : ''}. Toca una mesa libre para sentar a tus primeros clientes.`, 'ok'); },
+  wzdone: () => { D.setup = { done: true, at: now() }; feed('setup', `${D.rest.name} empezó a usar Mise`); WZ = null; U.view = 'salon'; U.zone = null; commit(); toast(`Listo${D.rest.owner ? ', ' + D.rest.owner.split(' ')[0] : ''}. Toca una mesa libre para sentar a tus primeros clientes.`, 'ok');  if (!tourSeen()) setTimeout(tourStart, 1300); },
   zskind: (i, el) => { const z = WZ.zs[+i]; z.kind = el.dataset.k; z.seats = z.kind === 'barra' ? 1 : z.seats === 1 ? 4 : z.seats; renderWizard(); },
   zscnt: (i, el) => { const z = WZ.zs[+i]; z.cnt = clamp(z.cnt + +el.dataset.d, 0, 60); renderWizard(); },
   zsseat: (i, el) => { WZ.zs[+i].seats = +el.dataset.s; renderWizard(); },
@@ -477,3 +478,4 @@ setInterval(() => {
 archive(); save(); render();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 setTimeout(() => { const b = $('.boot'); if (b) b.remove(); }, 1600);
+if (D.setup.done && !tourSeen()) setTimeout(tourStart, 1900);

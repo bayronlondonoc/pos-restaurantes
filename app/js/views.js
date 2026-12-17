@@ -19,7 +19,7 @@ function renderNav() {
     const bd = b.querySelector('.bd');
     if (bd) { const n = id === 'kds' ? kc : id === 'pedidos' ? pc : 0; bd.textContent = n; bd.hidden = !n; }
   });
-  const nf = $('#navfoot'); if (nf) nf.innerHTML = `<b>${esc(D.rest.name || 'Mise')}</b>${esc(SYNC.mode === 'local' ? 'Datos en este equipo' : D.rest.city || '')}`;
+  const nf = $('#navfoot'); if (nf) nf.innerHTML = `<b>${esc(D.rest.name || 'Mise')}</b>${esc(SYNC.mode === 'local' ? 'Datos en este equipo' : D.rest.city || '')}<button class="nflink" data-a="tour">Ver cómo se usa</button>`;
 }
 function bumpBadge(id) { const bd = $(`#nav .ni[data-id="${id}"] .bd`); if (!bd || reduced) return; bd.classList.remove('bdp'); void bd.offsetWidth; bd.classList.add('bdp'); }
 function renderTop() {
@@ -483,5 +483,5 @@ function vPulso() {
 const AJ_TABS = [['rest', 'Restaurante'], ['carta', 'Carta'], ['salon', 'Salón'], ['equipo', 'Equipo'], ['cobro', 'Cobro'], ['datos', 'Datos']];
 function vAjustes() {
   const body = { rest: edRest, carta: edCarta, salon: edSalon, equipo: edEquipo, cobro: edCobro, datos: edDatos }[U.aj] || edRest;
-  return `<section class="aj"><div class="ajw"><header><h2>Ajustes de ${esc(rname())}</h2><div class="ajtabs" role="tablist">${AJ_TABS.map(([id, n]) => `<button role="tab" data-a="ajtab" data-id="${id}" aria-selected="${U.aj === id}">${n}</button>`).join('')}</div></header>${body('aj')}</div></section>`;
+  return `<section class="aj"><div class="ajw"><header><div class="ajhd"><h2>Ajustes de ${esc(rname())}</h2><button class="btn gh sm" data-a="tour">Ver cómo se usa Mise</button></div><div class="ajtabs" role="tablist">${AJ_TABS.map(([id, n]) => `<button role="tab" data-a="ajtab" data-id="${id}" aria-selected="${U.aj === id}">${n}</button>`).join('')}</div></header>${body('aj')}</div></section>`;
 }

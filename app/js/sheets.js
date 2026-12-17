@@ -385,9 +385,10 @@ function cmdItems(q) {
   out.push({ l: 'Nuevo pedido', h: 'Pedidos', k: 'nuevo pedido llevar domicilio', run: () => { go('pedidos'); pedForm('llevar'); } });
   out.push({ l: 'Nuevo cliente', h: 'Clientes', k: 'nuevo cliente registrar', run: () => guestForm(null, 'none') });
   out.push({ l: 'Hacer cierre de caja', h: 'Caja', k: 'cierre caja arqueo', run: () => { go('pulso'); cierreSheet(); } });
+  out.push({ l: 'Ver cómo se usa Mise', h: 'Ayuda', k: 'ayuda recorrido tutorial guia como se usa', run: () => setTimeout(tourStart, 60) });
   if (inOrder) out.push({ l: 'Escribir comanda', h: tlabel(tab(U.table)), k: 'comanda escribir dictar voz', run: nlSheet });
   const qq = norm(q.trim());
-  if (!qq) return out.filter(x => x.h === 'Sección' || (/^Mesa/.test(x.l) && /cuenta|ocupada/.test(x.h))).slice(0, 9);
+  if (!qq) return out.filter(x => x.h === 'Sección' || x.h === 'Ayuda' || (/^Mesa/.test(x.l) && /cuenta|ocupada/.test(x.h))).slice(0, 10);
   const sc = x => { const t = norm(x.l + ' ' + x.k), i = t.indexOf(qq); return i < 0 ? -1 : i === 0 ? 3 : t.includes(' ' + qq) ? 2 : 1; };
   return out.map(x => [x, sc(x)]).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).slice(0, 9).map(([x]) => x);
 }
