@@ -149,7 +149,7 @@ function sidePanel() {
 }
 function vSalon() {
   const zs = zoneList();
-  if (!zs.length) return emptyView('salon', 'Aún no hay mesas', 'Crea las zonas y las mesas de tu restaurante para empezar a sentar clientes.', '<button class="btn pri" data-a="ajgo" data-id="salon">Configurar el salón</button><button class="btn gh" data-a="plan">Importar plano</button>');
+  if (!zs.length) return emptyView('salon', 'Aún no hay mesas', 'Crea las zonas y las mesas de tu restaurante para empezar a sentar clientes.', '<button class="btn pri" data-a="ajgo" data-id="salon">Configurar el salón</button><button class="btn gh" data-a="planed">Plano con fotos</button>');
   if (!zone(U.zone)) U.zone = zs[0].id;
   const zt = tableList(U.zone), cnt = st => zt.filter(t => t.st === st).length;
   const pg = U.pendingGuest && guest(U.pendingGuest);

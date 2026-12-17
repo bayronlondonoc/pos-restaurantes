@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plano con fotos</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B241C">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<style>
+/* Mise: verde monte, papel y estados del salón. La misma paleta de día y de noche, como la app. */
+:root{color-scheme:dark;--bg:#0B241C;--s1:#0F2D24;--s2:#143A2E;--s3:#1A4637;--s4:#215341;--line:rgba(205,232,216,.10);--line2:rgba(205,232,216,.20);--ink:#EDF5EF;--ink2:#A9C4B5;--ink3:#809D8E;--mint:#7CE0A6;--saffron:#F5B83D;--tomato:#FF6B4E;--orchid:#C8A8FF;--paper:#F7F6F0;--pk:#1A1D1B;--e:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2.5px solid var(--mint);outline-offset:2px}
+[hidden]{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;background:var(--s3);border:1px solid var(--line2);font-weight:650;white-space:nowrap}
+.btn:hover{background:var(--s4)}
+.btn.pri{background:var(--mint);color:#062a1a;border-color:var(--mint)}
+.btn.pri:hover{filter:brightness(1.06)}
+.btn.gh{background:transparent}
+a.btn{text-decoration:none;color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;padding:12px clamp(16px,3vw,28px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;background:var(--bg)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-stretch:118%;font-size:20px;letter-spacing:-.02em}
+.brand svg{width:30px;height:30px}
+.brand span{color:var(--ink2);font-weight:600;font-stretch:100%;font-size:16px;letter-spacing:0}
+.top .acts{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="5" width="28" height="22" rx="6" fill="#143A2E" stroke="#EDF5EF" stroke-width="1.4"/><rect x="6" y="9" width="9" height="14" rx="2.5" fill="#7CE0A6"/><rect x="18" y="9" width="8" height="5.5" rx="2" fill="#F5B83D"/><rect x="18" y="17.5" width="8" height="5.5" rx="2" fill="#FF6B4E"/></svg>mise <span>Plano con fotos</span></div>
+  <div class="acts"><button class="btn gh" id="back" type="button">Volver a Mise</button><button class="btn pri" id="use" type="button">Usar este plano</button></div>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(16px,2.5vw,32px);padding:clamp(16px,3vw,28px);max-width:1400px;margin:0 auto}
+.side{display:flex;flex-direction:column;gap:18px}
+.side h1{font-size:clamp(30px,3.4vw,44px);font-weight:820;font-stretch:120%;letter-spacing:-.03em;line-height:1.05;text-wrap:balance}
+.lead{color:var(--ink2);font-size:16.5px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:118px;padding:16px;border:1.5px dashed var(--line2);border-radius:16px;text-align:center;cursor:pointer;background:var(--s1)}
+.drop:hover,.drop.over{border-color:var(--mint);background:var(--s2)}
+.drop b{font-weight:700}
+.drop small{color:var(--ink3);font-size:14px}
+.drop input,.cam input{position:absolute;width:1px;height:1px;opacity:0}
+.drop:focus-within,.cam:focus-within{outline:2.5px solid var(--mint);outline-offset:2px}
+.cam{position:relative;width:100%;min-height:54px;font-size:17px;cursor:pointer}
+.cam svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+@media (hover:hover) and (pointer:fine){.cam{display:none}}
+.thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.thumbs:empty{display:none}
+.th{position:relative;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:var(--s2)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th button{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;background:rgba(11,36,28,.82);font-size:18px;line-height:1}
+.th em{position:absolute;left:6px;bottom:5px;font-style:normal;font-size:12.5px;font-weight:700;background:rgba(11,36,28,.82);padding:1px 7px;border-radius:7px}
+.tips{display:flex;flex-direction:column;gap:6px;padding:0;margin:0;list-style:none;color:var(--ink2);font-size:14.5px}
+.tips li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px}
+.tips li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mint);margin-top:8px}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld span{font-size:14px;color:var(--ink2);font-weight:600}
+textarea,input[type=text]{width:100%;font-size:16px;background:var(--s2);border:1px solid var(--line2);border-radius:12px;padding:11px 13px;resize:vertical}
+textarea:focus,input[type=text]:focus{outline:none;border-color:var(--mint)}
+.go{display:flex;flex-direction:column;gap:10px}
+.go .btn{min-height:52px;font-size:16.5px}
+.st{min-height:22px;font-size:15px;color:var(--ink2)}
+.lnk{align-self:flex-start;min-height:44px;margin:-10px 0 -6px;color:var(--mint);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.st.ok{color:var(--mint)}.st.warn{color:var(--saffron)}.st.bad{color:#ffb6a6}
+.bar{height:4px;border-radius:4px;background:var(--s3);overflow:hidden;display:none}
+.bar.on{display:block}
+.bar i{display:block;height:100%;width:35%;background:var(--mint);border-radius:4px;animation:run 1.3s var(--e) infinite}
+@keyframes run{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+.notes{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;background:var(--paper);color:var(--pk)}
+.notes[hidden]{display:none}
+.notes h3{font-size:15.5px;font-weight:750}
+.notes ul{margin:0;padding-left:18px;font-size:14.5px;color:#3c433e}
+</style>
+<main class="wrap">
+<section class="side" aria-label="Fotos del salón">
+  <h1>Toma fotos de tu salón y arma el plano</h1>
+  <p class="lead">La IA cuenta las mesas, sus puestos y la barra, y propone cómo se ven desde arriba. Tú lo ajustas arrastrando y lo usas en tu salón.</p>
+  <button class="lnk" type="button" id="tourBtn">Ver cómo se usa</button>
+  <label class="btn cam" id="camb"><input id="cam" type="file" accept="image/*" capture="environment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h3.2l1.8-2.8h7l1.8 2.8h3.2v10.8h-17z"/><circle cx="12" cy="13.6" r="3.6"/></svg>Tomar foto</label>
+  <label class="drop" id="drop"><input id="files" type="file" accept="image/*" multiple><b>Subir fotos del salón</b><small>Desde la galería o el computador, hasta 6 fotos.</small></label>
+  <div class="thumbs" id="thumbs"></div>
+  <ul class="tips"><li>Tómalas desde las esquinas, a la altura del pecho o más arriba, sin clientes.</li><li>Empieza en la entrada, mirando hacia el fondo: esa primera foto orienta el plano.</li><li>Si hay un plano de evacuación en la pared, tómale foto también: ayuda mucho.</li></ul>
+  <label class="fld"><span>¿Algo que las fotos no muestren? (opcional)</span><textarea id="hint" rows="2" placeholder="Ej.: son 14 mesas; la terraza tiene 4 mesas de 2"></textarea></label>
+  <div class="go"><button class="btn pri" id="make" type="button">Crear el plano</button><div class="bar" id="bar"><i></i></div><p class="st" id="st" role="status" aria-live="polite"></p></div>
+  <div class="notes" id="notes" hidden><h3>Para revisar</h3><ul id="notel"></ul></div>
+</section>
+
+<style>
+.stage{display:flex;flex-direction:column;gap:12px;min-height:0;scroll-margin-top:var(--hh,90px)}
+.bar2{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.zones{display:flex;gap:6px;flex-wrap:wrap}
+.zones button{min-height:40px;padding:0 14px;border-radius:20px;background:var(--s2);border:1px solid var(--line2);font-weight:620;color:var(--ink2)}
+.zones button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools .btn{min-height:40px;padding:0 14px;font-size:15px}
+.sum{font-size:clamp(22px,2.4vw,30px);font-weight:780;font-stretch:118%;letter-spacing:-.02em;line-height:1.15}
+.sum small{display:block;font-size:14.5px;font-weight:500;font-stretch:100%;letter-spacing:0;color:var(--ink2);margin-top:2px}
+.ex{font-size:13.5px;color:var(--saffron)}
+.floor{border-radius:20px;overflow:auto;background:var(--s1);border:1px solid var(--line)}
+.fl{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.tb .hit{fill:transparent}
+.room{fill:#0E2C23;stroke:#2E5C4B;stroke-width:6}
+.win{stroke:#64A98F;stroke-width:6;stroke-dasharray:24 8;fill:none}
+.wal{stroke:#2E5C4B;stroke-width:8;stroke-linecap:round}
+.counter{fill:#173F31;stroke:#3A6E5A;stroke-width:2}
+.area{fill:rgba(205,232,216,.05);stroke:rgba(205,232,216,.22);stroke-width:2;stroke-dasharray:7 6}
+.col{fill:#2E5C4B}
+.dl{fill:var(--ink3);font-size:17px;font-weight:600;text-anchor:middle;dominant-baseline:central}
+.door{stroke:var(--saffron);stroke-width:6;stroke-linecap:round}
+.dl.door-t{fill:var(--saffron)}
+.tb{cursor:grab}
+.tb.drag{cursor:grabbing}
+.tb .su{fill:#123A2D;stroke:var(--line2);stroke-width:2}
+.tb .ch{fill:var(--mint);stroke:var(--mint);stroke-width:2;opacity:.85}
+.tb .n{fill:var(--ink);font-size:28px;font-weight:800;font-stretch:125%;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.tb .m{fill:var(--ink2);font-size:16px;font-weight:600;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.tb.st .n{font-size:18px}
+.tb.sel .su{stroke:var(--saffron);stroke-width:4;fill:#2a3b1f}
+.tb:focus-visible .su{stroke:var(--ink);stroke-width:4}
+.ed{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:var(--s2);border:1px solid var(--line)}
+.ed[hidden]{display:none}
+.ed b{font-weight:760;margin-right:4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-width:44px;min-height:40px;padding:0 12px;border-radius:12px;background:var(--s3);border:1px solid var(--line2);font-weight:650}
+.chips button[aria-pressed=true]{background:var(--mint);color:#062a1a;border-color:var(--mint)}
+.zn{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.zn input{max-width:240px}
+.cp{display:none;flex-direction:column;gap:8px}
+.cp.on{display:flex}
+.cp textarea{font-size:13px;min-height:120px}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="stage" aria-label="Plano del salón">
+  <div class="bar2"><div class="sum" id="sum"></div><div class="tools"><button class="btn" id="add" type="button">Agregar mesa</button><button class="btn gh" id="undo" type="button" disabled>Deshacer</button><button class="btn gh" id="renum" type="button">Renumerar</button></div></div>
+  <p class="ex" id="ex">Plano de ejemplo. Sube fotos para armar el de tu restaurante.</p>
+  <div class="bar2"><div class="zones" id="zones" role="group" aria-label="Zonas"></div><div class="zn"><label class="fld" style="flex-direction:row;align-items:center;gap:8px"><span>Zona</span><input type="text" id="zname" maxlength="30" autocomplete="off"></label><button class="btn gh" id="zadd" type="button">Agregar zona</button><button class="btn gh" id="zdel" type="button">Quitar zona</button></div></div>
+  <div class="floor" id="floor"><svg class="fl" id="fl" viewBox="0 0 960 820" role="group" aria-label="Plano"></svg></div>
+  <div class="ed" id="ed" hidden></div>
+</section>
+</main>
+
+<style>
+.tour{position:fixed;inset:0;z-index:60}
+.tour[hidden]{display:none}
+.tour-hole{position:fixed;border-radius:18px;box-shadow:0 0 0 200vmax rgba(3,14,10,.76);outline:2px solid var(--mint);pointer-events:none;transition:top .35s var(--e),left .35s var(--e),width .35s var(--e),height .35s var(--e)}
+.tour-card{position:fixed;width:min(370px,calc(100vw - 32px));background:var(--paper);color:var(--pk);border-radius:18px;padding:18px 18px 14px;box-shadow:0 20px 60px rgba(0,0,0,.45);transition:top .35s var(--e),left .35s var(--e)}
+.tour-card .tn{font-size:13.5px;font-weight:650;color:#5A615C;margin-bottom:2px}
+.tour-card h2{font-size:23px;font-weight:800;font-stretch:118%;letter-spacing:-.02em;line-height:1.15;margin-bottom:6px}
+.tour-card .tp{font-size:15.5px;line-height:1.5;color:#3C433E}
+.tour-acts{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px}
+.tour-acts div{display:flex;gap:8px}
+.tour-card .btn{min-height:44px;padding:0 16px}
+.tour-card .btn.gh{border-color:#D3D1C7;color:var(--pk)}
+.tour-card .btn.gh:hover{background:#ECEAE2}
+.tour-card .btn.pri{background:var(--pk);border-color:var(--pk);color:var(--paper)}
+</style>
+<div class="tour" id="tour" hidden>
+  <div class="tour-hole" id="tourHole"></div>
+  <div class="tour-card" id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourT" aria-describedby="tourP">
+    <p class="tn" id="tourN"></p><h2 id="tourT"></h2><p class="tp" id="tourP"></p>
+    <div class="tour-acts"><button class="btn gh" type="button" id="tourSkip">Saltar</button><div><button class="btn gh" type="button" id="tourBack">Atrás</button><button class="btn pri" type="button" id="tourNext">Siguiente</button></div></div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const SH = { r2: { k: 'c', r: 34, seats: 2 }, r4: { k: 'c', r: 46, seats: 4 }, q4: { k: 'q', w: 96, h: 96, seats: 4 }, l6: { k: 'q', w: 190, h: 88, seats: 6 }, l8: { k: 'q', w: 244, h: 88, seats: 8 }, st: { k: 'c', r: 27, seats: 1 } };
+const SEATS = [1, 2, 4, 6, 8];
+const EL = { barra: 'Barra', entrada: 'Entrada', cocina: 'Cocina', banos: 'Baños', caja: 'Caja', escalera: 'Escalera', columna: '', ventana: '', pared: '' };
+const n01 = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) ? clamp(n, 0, 1) : d; };
+const shapeFor = (seats, round) => (seats <= 1 ? 'st' : seats === 2 ? 'r2' : seats <= 4 ? (round ? 'r4' : 'q4') : seats <= 6 ? 'l6' : 'l8');
+const KEY = 'mise-plano';
+
+function sample() {
+  const T = (n, shape, x, y) => ({ n: String(n), shape, x, y });
+  return [{ n: 'Salón', kind: 'mesas', els: [{ k: 'barra', x: 520, y: 112, w: 460, h: 58 }, { k: 'cocina', x: 128, y: 118, w: 170, h: 120 }, { k: 'ventana', x: 22, y: 470, w: 8, h: 340 }, { k: 'entrada', x: 830, y: 800, w: 130, h: 10 }],
+    tables: [T(1, 'q4', 200, 330), T(2, 'q4', 380, 330), T(3, 'r4', 580, 330), T(4, 'r4', 780, 330), T(5, 'l6', 250, 540), T(6, 'q4', 500, 540), T(7, 'r2', 700, 540), T(8, 'r2', 840, 540), T(9, 'l8', 380, 720)] }];
+}
+let S = { zones: sample(), z: 0, sel: null, hint: '', ex: true, notes: [], conf: '' };
+const hist = [], photos = [];
+let busy = false, timer = null, drag = null;
+
+const snap = () => JSON.parse(JSON.stringify(S.zones));
+function push() { hist.push(snap()); if (hist.length > 40) hist.shift(); $('#undo').disabled = false; }
+function persist() { try { localStorage.setItem(KEY, JSON.stringify({ zones: S.zones, hint: S.hint, ex: S.ex, notes: S.notes, conf: S.conf })); } catch (e) {} }
+function status(tx, tone) { const el = $('#st'); el.textContent = tx || ''; el.className = 'st' + (tone ? ' ' + tone : ''); }
+
+function chairPos(sh) {
+  if (sh.seats === 1) return [];
+  if (sh.k === 'c') { const n = sh.seats, R = sh.r + 17, off = n === 2 ? 0 : Math.PI / 4; return Array.from({ length: n }, (_, i) => { const a = off + i / n * Math.PI * 2; return { x: Math.cos(a) * R, y: Math.sin(a) * R, r: a * 180 / Math.PI + 90 }; }); }
+  if (sh.seats === 4) return [{ x: 0, y: -sh.h / 2 - 16, r: 0 }, { x: sh.w / 2 + 16, y: 0, r: 90 }, { x: 0, y: sh.h / 2 + 16, r: 180 }, { x: -sh.w / 2 - 16, y: 0, r: 270 }];
+  const per = sh.seats / 2, out = [];
+  for (let i = 0; i < per; i++) out.push({ x: -sh.w / 2 + sh.w * (i + 0.5) / per, y: -sh.h / 2 - 16, r: 0 });
+  for (let i = 0; i < per; i++) out.push({ x: -sh.w / 2 + sh.w * (i + 0.5) / per, y: sh.h / 2 + 16, r: 180 });
+  return out;
+}
+function tableSvg(t, i) {
+  const sh = SH[t.shape] || SH.q4, small = t.shape === 'st', hx = Math.max(halfW(t), 42), hy = Math.max(halfH(t), 42);
+  const box = sh.k === 'c' ? `r="${sh.r}"` : `x="${-sh.w / 2}" y="${-sh.h / 2}" width="${sh.w}" height="${sh.h}" rx="16"`, tag = sh.k === 'c' ? 'circle' : 'rect';
+  const ch = chairPos(sh).map(c => `<rect class="ch" x="-15" y="-7" width="30" height="14" rx="6" transform="translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) rotate(${c.r.toFixed(1)})"/>`).join('');
+  const lbl = small ? `<text class="n" y="0">${esc(t.n)}</text>` : `<text class="n" y="-10">${esc(t.n)}</text><text class="m" y="17">${sh.seats} p.</text>`;
+  return `<g class="tb${small ? ' st' : ''}${S.sel === i ? ' sel' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="Mesa ${esc(t.n)}, ${sh.seats} ${sh.seats === 1 ? 'puesto' : 'puestos'}" transform="translate(${Math.round(t.x)} ${Math.round(t.y)})"><rect class="hit" x="${-hx}" y="${-hy}" width="${hx * 2}" height="${hy * 2}"/>${ch}<${tag} class="su" ${box}/>${lbl}</g>`;
+}
+function elSvg(e) {
+  const x = e.x - e.w / 2, y = e.y - e.h / 2, l = EL[e.k] || '';
+  if (e.k === 'ventana') return e.w >= e.h ? `<line class="win" x1="${x}" y1="${e.y}" x2="${x + e.w}" y2="${e.y}"/>` : `<line class="win" x1="${e.x}" y1="${y}" x2="${e.x}" y2="${y + e.h}"/>`;
+  if (e.k === 'pared') return e.w >= e.h ? `<line class="wal" x1="${x}" y1="${e.y}" x2="${x + e.w}" y2="${e.y}"/>` : `<line class="wal" x1="${e.x}" y1="${y}" x2="${e.x}" y2="${y + e.h}"/>`;
+  if (e.k === 'columna') return `<rect class="col" x="${x}" y="${y}" width="${e.w}" height="${e.h}" rx="4"/>`;
+  if (e.k === 'entrada') return `${e.w >= e.h ? `<line class="door" x1="${x}" y1="${e.y}" x2="${x + e.w}" y2="${e.y}"/>` : `<line class="door" x1="${e.x}" y1="${y}" x2="${e.x}" y2="${y + e.h}"/>`}<text class="dl door-t" x="${clamp(e.x, 70, 890)}" y="${clamp(e.y + (e.y > 700 ? -24 : 24), 30, 790)}">Entrada</text>`;
+  const cls = e.k === 'barra' ? 'counter' : 'area';
+  return `<rect class="${cls}" x="${x}" y="${y}" width="${e.w}" height="${e.h}" rx="${Math.min(14, e.h / 2, e.w / 2)}"/>${l && e.w > 60 && e.h > 24 ? `<text class="dl" x="${e.x}" y="${e.y}">${l}</text>` : ''}`;
+}
+function draw() {
+  const z = S.zones[S.z];
+  $('#fl').innerHTML = `<defs><pattern id="tiles" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="rgba(205,232,216,.05)" stroke-width="1.5"/></pattern></defs><rect class="room" x="16" y="16" width="928" height="788" rx="22"/><rect x="16" y="16" width="928" height="788" rx="22" fill="url(#tiles)"/>${z ? z.els.map(elSvg).join('') + z.tables.map(tableSvg).join('') : ''}${z && !z.tables.length ? '<text class="dl" x="480" y="400">Toma fotos y toca Crear el plano,</text><text class="dl" x="480" y="428">o agrega las mesas con Agregar mesa.</text>' : ''}`;
+  $('#zones').innerHTML = S.zones.length > 1 ? S.zones.map((x, i) => `<button type="button" data-z="${i}" aria-pressed="${i === S.z}">${esc(x.n)} <span>${x.tables.length}</span></button>`).join('') : '';
+  const zn = $('#zname'); if (document.activeElement !== zn) zn.value = z ? z.n : '';
+  $('#zdel').hidden = S.zones.length < 2;
+  const all = S.zones.flatMap(x => x.tables), mesas = all.filter(t => t.shape !== 'st'), st = all.length - mesas.length, seats = all.reduce((s, t) => s + SH[t.shape].seats, 0);
+  $('#use').disabled = !all.length;
+  $('#sum').innerHTML = !all.length ? `Aún no hay mesas<small>Toma fotos del salón o agrégalas a mano.</small>` : `${mesas.length} ${mesas.length === 1 ? 'mesa' : 'mesas'}${st ? ` y ${st} ${st === 1 ? 'puesto' : 'puestos'} de barra` : ''}<small>${seats} puestos en ${S.zones.length} ${S.zones.length === 1 ? 'zona' : 'zonas'}${S.conf ? `. Confianza de la IA: ${esc(S.conf)}` : ''}</small>`;
+  $('#ex').hidden = !S.ex;
+  const nl = $('#notel'); nl.innerHTML = S.notes.map(n => `<li>${esc(n)}</li>`).join(''); $('#notes').hidden = !S.notes.length;
+  const ed = $('#ed'), t = z && S.sel != null ? z.tables[S.sel] : null;
+  ed.hidden = !t;
+  if (t) ed.innerHTML = `<b>Mesa ${esc(t.n)}</b><span class="st">Puestos</span><div class="chips">${SEATS.map(n => `<button type="button" data-seat="${n}" aria-pressed="${SH[t.shape].seats === n}">${n}</button>`).join('')}</div>${SH[t.shape].k === 'c' && t.shape !== 'st' || t.shape === 'q4' ? `<button class="btn gh" type="button" data-round="1">${t.shape === 'q4' ? 'Hacerla redonda' : 'Hacerla cuadrada'}</button>` : ''}<button class="btn gh" type="button" data-del="1">Quitar</button>`;
+  persist();
+}
+const BOX = { r2: [124, 76], r4: [128, 128], q4: [150, 150], l6: [198, 142], l8: [252, 142], st: [62, 62] };
+const OBST = ['barra', 'cocina', 'banos', 'caja', 'escalera', 'columna'];
+const halfW = t => (BOX[t.shape] || BOX.q4)[0] / 2, halfH = t => (BOX[t.shape] || BOX.q4)[1] / 2;
+function fit(t) { t.x = clamp(t.x, 22 + halfW(t), 938 - halfW(t)); t.y = clamp(t.y, 22 + halfH(t), 798 - halfH(t)); return t; }
+function relax(ts, obs) {
+  ts.forEach(fit);
+  for (let it = 0; it < 140; it++) {
+    let moved = false;
+    for (let i = 0; i < ts.length; i++) {
+      const a = ts[i];
+      for (let j = i + 1; j < ts.length; j++) {
+        const b = ts[j], dx = b.x - a.x, dy = b.y - a.y, ox = halfW(a) + halfW(b) - Math.abs(dx), oy = halfH(a) + halfH(b) - Math.abs(dy);
+        if (ox > 0.5 && oy > 0.5) { moved = true; if (ox < oy) { const m = (dx >= 0 ? 1 : -1) * ox / 2; a.x -= m; b.x += m; } else { const m = (dy >= 0 ? 1 : -1) * oy / 2; a.y -= m; b.y += m; } }
+      }
+      for (const o of obs) {
+        const dx = a.x - o.x, dy = a.y - o.y, ox = halfW(a) + o.w / 2 - Math.abs(dx), oy = halfH(a) + o.h / 2 - Math.abs(dy);
+        if (ox > 0.5 && oy > 0.5) { moved = true; if (ox < oy) a.x += (dx >= 0 ? 1 : -1) * ox; else a.y += (dy >= 0 ? 1 : -1) * oy; }
+      }
+    }
+    ts.forEach(fit);
+    if (!moved) break;
+  }
+}
+function renumber() {
+  let n = 1, b = 1;
+  S.zones.forEach(z => {
+    const rows = z.tables.slice().sort((a, b) => a.y - b.y), lines = [];
+    rows.forEach(t => { const ln = lines.find(l => Math.abs(l.y - t.y) < 70); if (ln) ln.ts.push(t); else lines.push({ y: t.y, ts: [t] }); });
+    lines.forEach(l => l.ts.sort((a, c) => a.x - c.x).forEach(t => { t.n = t.shape === 'st' ? 'B' + b++ : String(n++); }));
+  });
+}
+function fromAI(raw) {
+  const zs = (raw && Array.isArray(raw.zones) ? raw.zones : []).slice(0, 5).map((z, zi) => {
+    const kind = norm(z.kind) === 'barra' ? 'barra' : 'mesas';
+    const tables = (Array.isArray(z.tables) ? z.tables : []).slice(0, 90).map(t => {
+      const sh = norm(t.shape), seats = clamp(Math.round(+t.seats || (sh.includes('tabur') ? 1 : 4)), 1, 12);
+      return { n: '', shape: sh.includes('tabur') ? 'st' : shapeFor(seats, sh.includes('red')), x: 30 + n01(t.x, 0.5) * 900, y: 30 + n01(t.y, 0.5) * 760 };
+    });
+    const els = (Array.isArray(z.elements) ? z.elements : []).slice(0, 30).map(e => {
+      const k = norm(e.type).replace(/[^a-z]/g, '').replace(/^bano.*/, 'banos');
+      if (!(k in EL)) return null;
+      const w = clamp(n01(e.w, 0.1) * 900, k === 'columna' ? 18 : 8, 900), h = clamp(n01(e.h, 0.08) * 760, k === 'columna' ? 18 : 8, 770);
+      return { k, x: Math.round(clamp(30 + n01(e.x, 0.5) * 900, 24, 936)), y: Math.round(clamp(30 + n01(e.y, 0.5) * 760, 24, 796)), w: Math.round(w), h: Math.round(h) };
+    }).filter(Boolean);
+    relax(tables, els.filter(e => OBST.includes(e.k)));
+    tables.forEach(t => { t.x = Math.round(t.x); t.y = Math.round(t.y); });
+    return { n: String(z.name || (zi ? `Zona ${zi + 1}` : 'Salón')).trim().slice(0, 30) || 'Salón', kind, tables, els };
+  }).filter(z => z.tables.length);
+  return zs;
+}
+
+/* fotos */
+async function addFiles(list) {
+  const fs = [...list].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
+  for (const f of fs) {
+    if (photos.length >= 6) { status('Máximo 6 fotos. Quita una para agregar otra.', 'warn'); break; }
+    try {
+      const bmp = await createImageBitmap(f), sc = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+      const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc);
+      cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.8));
+      photos.push({ blob, url: URL.createObjectURL(blob) });
+    } catch (e) { status(`No pude abrir ${f.name}. Prueba con una foto en JPG o PNG.`, 'warn'); }
+  }
+  drawThumbs();
+}
+function drawThumbs() {
+  $('#thumbs').innerHTML = photos.map((p, i) => `<div class="th"><img src="${p.url}" alt="Foto ${i + 1} del salón"><em>${i + 1}</em><button type="button" data-rm="${i}" aria-label="Quitar la foto ${i + 1}">×</button></div>`).join('');
+  if (photos.length && !busy) status(`${photos.length} ${photos.length === 1 ? 'foto lista' : 'fotos listas'}. La foto 1 marca la orientación del plano.`);
+}
+
+/* IA: la función de Mise en Vercel le pasa las fotos a Claude */
+const API_URL = String(window.MISE_API || '').replace(/\/$/, '') + '/api/plano';
+const toDataURL = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+const OFF = 'La IA del plano todavía no está conectada. Mientras tanto, arma el plano a mano con Agregar mesa.';
+let ac = null;
+async function make() {
+  if (busy) { if (ac) ac.abort(); return; }
+  if (!photos.length) { status('Sube al menos una foto del salón.', 'warn'); $('#files').focus(); return; }
+  busy = true; ac = new AbortController();
+  const sig = ac.signal, mk = $('#make'); mk.textContent = 'Cancelar'; mk.classList.remove('pri'); $('#bar').classList.add('on');
+  const t0 = Date.now(); status('Enviando las fotos…');
+  timer = setInterval(() => status(`Mirando las fotos y armando el plano… ${Math.round((Date.now() - t0) / 1000)} s`), 500);
+  try {
+    const fotos = await Promise.all(photos.map(p => toDataURL(p.blob)));
+    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fotos, pista: S.hint.trim() }), signal: sig });
+    const j = await r.json().catch(() => null);
+    clearInterval(timer);
+    if (!r.ok || !j || !j.plan) {
+      const off = r.status === 404 || r.status === 405 || (j && j.error === 'sin_llave');
+      status(off ? OFF : r.status === 504 ? 'La IA se demoró demasiado. Prueba con menos fotos.' : (j && j.message) || 'No se pudo crear el plano. Intenta de nuevo.', off ? 'warn' : 'bad');
+      return;
+    }
+    const raw = j.plan, zs = fromAI(raw);
+    if (!zs.length) { status('No encontré mesas en las fotos. Prueba con fotos más abiertas del salón.', 'warn'); return; }
+    push();
+    S.zones = zs; S.z = 0; S.sel = null; S.ex = false;
+    S.notes = (Array.isArray(raw.notes) ? raw.notes : []).map(String).filter(Boolean).slice(0, 6);
+    S.conf = ['alta', 'media', 'baja'].includes(norm(raw.confidence)) ? norm(raw.confidence) : '';
+    renumber(); draw();
+    if (innerWidth <= 900) { document.documentElement.style.setProperty('--hh', ($('body > header').offsetHeight + 12) + 'px'); $('.stage').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }); }
+    const all = zs.flatMap(z => z.tables), st = all.filter(t => t.shape === 'st').length, me = all.length - st;
+    status(`Listo: ${me} ${me === 1 ? 'mesa' : 'mesas'}${st ? ` y ${st} ${st === 1 ? 'puesto' : 'puestos'} de barra` : ''} en ${zs.length} ${zs.length === 1 ? 'zona' : 'zonas'}. Revisa, ajusta y toca Usar este plano.`, 'ok');
+  } catch (e) {
+    if (sig.aborted) status('Cancelado. Puedes intentarlo de nuevo cuando quieras.');
+    else status(location.hostname.endsWith('github.io') && !window.MISE_API ? OFF : 'No hay conexión con la IA. Revisa el internet e intenta de nuevo.', 'bad');
+  } finally { clearInterval(timer); busy = false; ac = null; mk.textContent = 'Crear el plano'; mk.classList.add('pri'); $('#bar').classList.remove('on'); }
+}
+
+/* usar en Mise */
+const host = (() => { try { return window.parent !== window && window.parent.miseHost ? window.parent.miseHost : null; } catch (e) { return null; } })();
+const plan = () => ({ app: 'mise-plano', v: 1, at: Date.now(), zones: S.zones.filter(z => z.tables.length).map(z => ({ n: z.n, kind: z.kind, els: z.els, tables: z.tables.map(t => ({ n: t.n, shape: t.shape, x: Math.round(t.x), y: Math.round(t.y) })) })) });
+function usePlan() {
+  if (!S.zones.some(z => z.tables.length)) { status('Agrega al menos una mesa antes de usar el plano.', 'warn'); return; }
+  if (host) { if (host.use(plan()) === false) status('Mise no pudo usar el plano todavía. Revisa el aviso en pantalla.', 'warn'); return; }
+  try { localStorage.setItem('mise-plano-pendiente', JSON.stringify(plan())); } catch (e) {}
+  location.href = 'index.html';
+}
+function goBack() { if (host) host.close(); else location.href = 'index.html'; }
+
+/* edición */
+const zone = () => S.zones[S.z];
+function addTable() {
+  const z = zone(); if (!z) return; push();
+  let best = { x: 480, y: 420, d: -1 };
+  for (let y = 150; y <= 740; y += 100) for (let x = 120; x <= 840; x += 110) { const d = z.tables.length ? Math.min(...z.tables.map(t => Math.hypot(t.x - x, t.y - y))) : 999; if (d > best.d) best = { x, y, d }; }
+  const kind = z.kind === 'barra';
+  z.tables.push(fit({ n: '', shape: kind ? 'st' : 'q4', x: best.x, y: best.y })); S.sel = z.tables.length - 1; renumber(); draw();
+}
+const svgPt = e => { const s = $('#fl'), p = s.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(s.getScreenCTM().inverse()); };
+$('#fl').addEventListener('pointerdown', e => {
+  const g = e.target.closest('.tb'); if (!g) { if (S.sel != null) { S.sel = null; draw(); } return; }
+  const i = +g.dataset.i, t = zone().tables[i], p = svgPt(e);
+  drag = { i, t, dx: p.x - t.x, dy: p.y - t.y, moved: false, start: snap() };
+  try { $('#fl').setPointerCapture(e.pointerId); } catch (err) {}
+  e.preventDefault();
+});
+$('#fl').addEventListener('touchstart', e => { if (e.target.closest && e.target.closest('.tb')) e.preventDefault(); }, { passive: false });
+$('#fl').addEventListener('pointermove', e => {
+  if (!drag) return;
+  const p = svgPt(e), q = fit({ shape: drag.t.shape, x: p.x - drag.dx, y: p.y - drag.dy }), nx = q.x, ny = q.y;
+  if (!drag.moved && Math.hypot(nx - drag.t.x, ny - drag.t.y) < 4) return;
+  drag.moved = true; drag.t.x = nx; drag.t.y = ny;
+  const g = $(`.tb[data-i="${drag.i}"]`); if (g) { g.setAttribute('transform', `translate(${Math.round(nx)} ${Math.round(ny)})`); g.classList.add('drag'); }
+});
+const endDrag = () => { if (!drag) return; const d = drag; drag = null; if (d.moved) { hist.push(d.start); if (hist.length > 40) hist.shift(); $('#undo').disabled = false; } S.sel = d.i; draw(); };
+$('#fl').addEventListener('pointerup', endDrag);
+$('#fl').addEventListener('pointercancel', endDrag);
+$('#fl').addEventListener('keydown', e => {
+  const g = e.target.closest && e.target.closest('.tb'); if (!g) return;
+  const i = +g.dataset.i, t = zone().tables[i], st = e.shiftKey ? 40 : 10, mv = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); S.sel = i; draw(); $(`.tb[data-i="${i}"]`).focus(); return; }
+  if (!mv) return; e.preventDefault(); push(); t.x += mv[0]; t.y += mv[1]; fit(t); S.sel = i; draw(); $(`.tb[data-i="${i}"]`).focus();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const z = zone(), t = z && S.sel != null ? z.tables[S.sel] : null;
+  if (b.id === 'make') make();
+  else if (b.id === 'add') addTable();
+  else if (b.id === 'undo') { const h = hist.pop(); if (h) { S.zones = h; S.z = clamp(S.z, 0, S.zones.length - 1); S.sel = null; draw(); } $('#undo').disabled = !hist.length; }
+  else if (b.id === 'renum') { push(); renumber(); draw(); }
+  else if (b.id === 'use') usePlan();
+  else if (b.id === 'back') goBack();
+  else if (b.id === 'zadd') { push(); const has = n => S.zones.some(z => norm(z.n) === norm(n)); S.zones.push({ n: !has('Terraza') ? 'Terraza' : !has('Barra') ? 'Barra' : `Zona ${S.zones.length + 1}`, kind: 'mesas', els: [], tables: [] }); S.z = S.zones.length - 1; S.sel = null; draw(); }
+  else if (b.id === 'zdel') { if (S.zones.length < 2) return; push(); S.zones.splice(S.z, 1); S.z = 0; S.sel = null; renumber(); draw(); }
+  else if (b.dataset.z != null) { S.z = +b.dataset.z; S.sel = null; draw(); }
+  else if (b.dataset.rm != null) { const p = photos.splice(+b.dataset.rm, 1)[0]; if (p) URL.revokeObjectURL(p.url); drawThumbs(); if (!photos.length) status(''); }
+  else if (t && b.dataset.seat) { push(); const n = +b.dataset.seat; t.shape = shapeFor(n, SH[t.shape].k === 'c'); if (z.kind === 'barra' && n === 1) t.shape = 'st'; fit(t); renumber(); draw(); }
+  else if (t && b.dataset.round) { push(); t.shape = t.shape === 'q4' ? 'r4' : t.shape === 'r4' ? 'q4' : t.shape; draw(); }
+  else if (t && b.dataset.del) { push(); z.tables.splice(S.sel, 1); S.sel = null; renumber(); draw(); }
+});
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); $('#undo').click(); } });
+$('#files').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+$('#cam').addEventListener('change', async e => {
+  const fs = [...(e.target.files || [])]; e.target.value = ''; if (!fs.length) return;
+  await addFiles(fs); const n = photos.length;
+  if (n && n < 6) status(n === 1 ? 'Foto 1 lista: con esta se orienta el plano. Toma la siguiente desde otra esquina.' : `Foto ${n} lista. Toma la siguiente o toca Crear el plano.`, 'ok');
+});
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(k => drop.addEventListener(k, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(k => drop.addEventListener(k, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files); });
+$('#hint').addEventListener('input', e => { S.hint = e.target.value; persist(); });
+$('#zname').addEventListener('change', e => { const z = zone(); if (!z) return; push(); z.n = e.target.value.trim().slice(0, 30) || z.n; draw(); });
+
+/* arranque: dentro de Mise empieza con el salón del restaurante; abierto suelto, con el último borrador */
+if (host) {
+  let zs = []; try { zs = host.plan() || []; } catch (e) {}
+  S.zones = zs.length ? zs : [{ n: 'Salón', kind: 'mesas', els: [], tables: [] }];
+  S.ex = false; S.notes = []; S.conf = '';
+} else {
+  try {
+    const sv = JSON.parse(localStorage.getItem(KEY) || 'null'), ok = t => t && Object.prototype.hasOwnProperty.call(SH, t.shape) && isFinite(t.x) && isFinite(t.y);
+    const zs = sv && Array.isArray(sv.zones) ? sv.zones.filter(z => z && Array.isArray(z.tables) && z.tables.length && z.tables.every(ok)).map(z => ({ n: String(z.n || 'Salón'), kind: z.kind === 'barra' ? 'barra' : 'mesas', els: Array.isArray(z.els) ? z.els.filter(e => e && e.k in EL) : [], tables: z.tables })) : [];
+    if (zs.length) Object.assign(S, { zones: zs, hint: String(sv.hint || ''), ex: !!sv.ex, notes: Array.isArray(sv.notes) ? sv.notes.map(String) : [], conf: String(sv.conf || '') });
+  } catch (e) {}
+}
+$('#hint').value = S.hint;
+draw();
+
+/* tutorial: la primera vez se abre solo; después, con Ver cómo se usa */
+const TOUR_KEY = 'mise-plano-tutorial';
+const touchUI = () => !matchMedia('(hover:hover) and (pointer:fine)').matches;
+const STEPS = [
+  () => (touchUI()
+    ? { el: '#camb', t: 'Toma las fotos', p: 'Toca Tomar foto. Empieza en la entrada, mirando hacia el fondo, y después toma una desde cada esquina. Mejor sin clientes. Puedes tomar hasta 6.' }
+    : { el: '#drop', t: 'Sube las fotos', p: 'Arrastra aquí las fotos del salón o haz clic para elegirlas. Que la primera sea desde la entrada, mirando hacia el fondo. Puedes subir hasta 6.' }),
+  () => ({ el: '#make', t: 'Crea el plano', p: 'Toca Crear el plano. La IA mira las fotos y propone las mesas con sus puestos, la barra y la entrada. Si sabes algo que no se ve, como cuántas mesas hay, escríbelo antes en la casilla de arriba.' }),
+  () => ({ el: '#floor', t: 'Ajústalo', p: 'Arrastra cada mesa a su lugar. Toca una mesa para cambiarle los puestos o quitarla, y usa Agregar mesa si falta alguna. Si te equivocas, toca Deshacer.' }),
+  () => ({ el: '#use', t: 'Úsalo en tu salón', p: 'Toca Usar este plano: las mesas quedan en Mise tal como las dejaste. Después puedes volver aquí o moverlas desde el salón.' }),
+];
+let tour = null;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tourOpen() {
+  tour = { i: 0, back: document.activeElement };
+  document.querySelectorAll('body > header, body > main').forEach(x => { x.inert = true; });
+  $('#tour').hidden = false; tourShow();
+}
+function tourClose() {
+  if (!tour) return;
+  const b = tour.back; tour = null; $('#tour').hidden = true;
+  document.querySelectorAll('body > header, body > main').forEach(x => { x.inert = false; });
+  try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
+  if (b && b.focus) b.focus({ preventScroll: true });
+}
+function tourShow() {
+  const s = STEPS[tour.i](), el = $(s.el), last = tour.i === STEPS.length - 1;
+  $('#tourN').textContent = `Paso ${tour.i + 1} de ${STEPS.length}`; $('#tourT').textContent = s.t; $('#tourP').textContent = s.p;
+  $('#tourBack').hidden = tour.i === 0; $('#tourNext').textContent = last ? 'Empezar' : 'Siguiente';
+  tour.el = el;
+  if (el) { const r = el.getBoundingClientRect(); window.scrollTo({ top: Math.max(0, scrollY + r.top - ($('body > header').offsetHeight + 16)), behavior: calm() ? 'auto' : 'smooth' }); }
+  tourPlace(); setTimeout(tourPlace, 420);
+  $('#tourNext').focus({ preventScroll: true });
+}
+function tourPlace() {
+  if (!tour) return;
+  const hole = $('#tourHole'), card = $('#tourCard'), vw = innerWidth, vh = innerHeight;
+  const r = tour.el ? tour.el.getBoundingClientRect() : { top: vh / 2, left: vw / 2, right: vw / 2, bottom: vh / 2 };
+  const top = Math.max(r.top - 8, 4), left = Math.max(r.left - 8, 4), bottom = Math.min(r.bottom + 8, vh - 4), right = Math.min(r.right + 8, vw - 4);
+  Object.assign(hole.style, { top: top + 'px', left: left + 'px', width: Math.max(0, right - left) + 'px', height: Math.max(0, bottom - top) + 'px' });
+  const cw = card.offsetWidth, ch = card.offsetHeight, m = 14, cx = v => clamp(v, 16, vw - 16 - cw), cy = v => clamp(v, 16, vh - 16 - ch);
+  let pos = null;
+  if (vw > 640) pos = [[cx(left), bottom + m, bottom + m + ch <= vh - 16], [cx(left), top - m - ch, top - m - ch >= 16], [right + m, cy(top), right + m + cw <= vw - 16], [left - m - cw, cy(top), left - m - cw >= 16]].find(o => o[2]);
+  if (!pos) { const ov = yy => Math.max(0, Math.min(yy + ch, bottom) - Math.max(yy, top)), bot = vh - ch - 16; pos = [(vw - cw) / 2, ov(bot) <= ov(16) ? bot : 16]; }
+  const [x, y] = pos;
+  card.style.left = Math.round(x) + 'px'; card.style.top = Math.round(y) + 'px';
+}
+$('#tourBtn').addEventListener('click', tourOpen);
+$('#tourNext').addEventListener('click', () => { if (!tour) return; if (tour.i >= STEPS.length - 1) tourClose(); else { tour.i++; tourShow(); } });
+$('#tourBack').addEventListener('click', () => { if (tour && tour.i > 0) { tour.i--; tourShow(); } });
+$('#tourSkip').addEventListener('click', tourClose);
+addEventListener('resize', tourPlace);
+addEventListener('scroll', tourPlace, { passive: true });
+document.addEventListener('keydown', e => {
+  if (!tour) return;
+  if (e.key === 'Escape') { e.preventDefault(); tourClose(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); $('#tourNext').click(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); $('#tourBack').click(); }
+  else if (e.key === 'Tab') { const bs = [...$('#tourCard').querySelectorAll('button')].filter(b => !b.hidden), i = bs.indexOf(document.activeElement); e.preventDefault(); bs[(i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus(); }
+});
+let seenTour = false; try { seenTour = !!localStorage.getItem(TOUR_KEY); } catch (e) {}
+if (!seenTour) setTimeout(tourOpen, 700);
+}
+</script>
+</body>
+</html>

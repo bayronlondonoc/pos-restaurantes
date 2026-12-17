@@ -1,0 +1,113 @@
+/*
+  Mise · Plano con fotos
+  Función de Vercel: recibe las fotos del salón y le pide a Claude el boceto del plano.
+
+  Variables de entorno en Vercel:
+    ANTHROPIC_API_KEY   obligatoria. La llave de la API de Claude. Nunca va en el código ni en el navegador.
+    MISE_ORIGINS        opcional. Sitios que pueden usar la función, separados por coma.
+                        Por defecto: https://bayronlondonoc.github.io (y siempre el propio dominio de Vercel).
+    MISE_PLANO_MODEL    opcional. Modelo de Claude. Por defecto claude-sonnet-5-5.
+    MISE_PLANO_POR_HORA opcional. Planos por hora desde una misma conexión. Por defecto 12.
+*/
+const MODEL = process.env.MISE_PLANO_MODEL || 'claude-sonnet-5-5';
+const API = (process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com').replace(/\/$/, '');
+const ORIGINS = (process.env.MISE_ORIGINS || 'https://bayronlondonoc.github.io').split(',').map(s => s.trim()).filter(Boolean);
+const POR_HORA = Math.max(1, parseInt(process.env.MISE_PLANO_POR_HORA || '12', 10) || 12);
+const MAX_FOTOS = 6;
+const MAX_BYTES = 3.6 * 1024 * 1024;
+const hits = new Map();
+
+function prompt(n, pista) {
+  return `Eres el asistente de Mise, un punto de venta para restaurantes en Colombia. Te paso ${n} ${n === 1 ? 'foto' : 'fotos'} del salón de un restaurante, numeradas en orden. Arma un boceto del plano visto desde arriba para ubicar las mesas en el punto de venta.
+
+Reglas:
+- Si alguna foto es un plano de evacuación o un dibujo del local, úsalo como guía principal para la forma del salón y la ubicación de las cosas.
+- Cuenta cada mesa una sola vez, aunque salga en varias fotos. Usa paredes, columnas, ventanas, la barra y las puertas para relacionar una foto con otra.
+- Los puestos de cada mesa salen de las sillas que ves, o de las que caben si no se ven bien.
+- Forma de cada mesa: "redonda", "cuadrada", "rectangular" o "taburete" (puesto individual de barra, con 1 puesto).
+- Agrupa en zonas solo si las ves separadas: salón, terraza, segundo piso o barra. Si la barra tiene taburetes y está dentro del salón, pon la barra como elemento del salón y sus taburetes como mesas de forma "taburete".
+- Coordenadas de 0 a 1 dentro de cada zona, como si la vieras desde arriba. Orienta el plano como lo ve quien tomó la foto 1: lo del fondo de esa foto va arriba (y cerca de 0), lo más cercano va abajo (y cerca de 1), y la izquierda queda a la izquierda. x y y marcan el centro.
+- Conserva las proporciones y la distancia entre mesas lo mejor que puedas. Es un boceto para orientarse, no un plano arquitectónico.
+- Elementos fijos que ayudan a orientarse, solo si los ves: barra, entrada, cocina, banos, caja, escalera, columna, ventana, pared. Con x, y, ancho (w) y alto (h) de 0 a 1.
+- En notes, en español y en frases cortas, di lo que no se ve bien o conviene confirmar en el lugar.${pista ? `\n\nDatos que da el restaurante y que mandan sobre lo que se ve: ${pista}` : ''}
+
+Responde solo con JSON, sin texto antes ni después:
+{"zones":[{"name":"Salón","kind":"mesas","tables":[{"shape":"cuadrada","seats":4,"x":0.2,"y":0.3}],"elements":[{"type":"barra","x":0.5,"y":0.06,"w":0.6,"h":0.08}]}],"notes":["..."],"confidence":"alta"}`;
+}
+
+function cors(req, res) {
+  const o = req.headers.origin || '';
+  const own = 'https://' + (req.headers['x-forwarded-host'] || req.headers.host || '');
+  const ok = !o || o === own || ORIGINS.includes(o);
+  if (ok && o) { res.setHeader('Access-Control-Allow-Origin', o); res.setHeader('Vary', 'Origin'); }
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Max-Age', '86400');
+  return ok;
+}
+
+function allowHit(ip) {
+  const now = Date.now(), hour = 3600e3, list = (hits.get(ip) || []).filter(t => now - t < hour);
+  if (list.length >= POR_HORA) { hits.set(ip, list); return false; }
+  list.push(now); hits.set(ip, list);
+  if (hits.size > 5000) hits.clear();
+  return true;
+}
+
+function extractJson(text) {
+  const t = String(text || '').replace(/```(?:json)?/gi, '');
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  try { const x = JSON.parse(t.slice(a, b + 1)); return x && Array.isArray(x.zones) ? x : null; } catch (e) { return null; }
+}
+
+const send = (res, code, body) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(body)); };
+
+module.exports = async function handler(req, res) {
+  const ok = cors(req, res);
+  if (req.method === 'OPTIONS') { res.statusCode = ok ? 204 : 403; return res.end(); }
+  if (!ok) return send(res, 403, { error: 'origen', message: 'Este sitio no puede usar la IA del plano.' });
+  if (req.method !== 'POST') return send(res, 405, { error: 'metodo', message: 'Usa POST.' });
+  if (!process.env.ANTHROPIC_API_KEY) return send(res, 503, { error: 'sin_llave', message: 'La IA del plano todavía no está conectada.' });
+  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'x').split(',')[0].trim();
+  if (!allowHit(ip)) return send(res, 429, { error: 'limite', message: 'Ya se crearon varios planos seguidos. Intenta de nuevo en un rato.' });
+
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = null; } }
+  const fotos = body && Array.isArray(body.fotos) ? body.fotos : [];
+  if (!fotos.length || fotos.length > MAX_FOTOS) return send(res, 400, { error: 'fotos', message: 'Manda entre 1 y 6 fotos.' });
+  const content = []; let bytes = 0;
+  for (let i = 0; i < fotos.length; i++) {
+    const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(fotos[i] || ''));
+    if (!m) return send(res, 400, { error: 'fotos', message: 'Una de las fotos no se pudo leer. Prueba con otra.' });
+    bytes += Math.floor(m[2].length * 3 / 4);
+    content.push({ type: 'text', text: `Foto ${i + 1}` }, { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } });
+  }
+  if (bytes > MAX_BYTES) return send(res, 413, { error: 'peso', message: 'Las fotos pesan demasiado. Prueba con menos fotos.' });
+  const pista = String((body && body.pista) || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+  content.push({ type: 'text', text: prompt(fotos.length, pista) });
+
+  try {
+    const r = await fetch(API + '/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: MODEL, max_tokens: 8000, messages: [{ role: 'user', content }] }),
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok) {
+      const type = data && data.error && data.error.type;
+      console.error('plano: error de la API', r.status, type || '');
+      const busy = r.status === 429 || r.status === 529 || type === 'overloaded_error' || type === 'rate_limit_error';
+      return send(res, busy ? 429 : 502, { error: 'ia', message: busy ? 'La IA está ocupada en este momento. Intenta de nuevo en un rato.' : 'La IA no pudo leer las fotos. Intenta de nuevo.' });
+    }
+    const text = ((data && data.content) || []).filter(b => b && b.type === 'text').map(b => b.text).join('');
+    const plan = extractJson(text);
+    const u = (data && data.usage) || {};
+    console.log(JSON.stringify({ plano: plan ? 'ok' : 'sin_formato', fotos: fotos.length, entrada: u.input_tokens, salida: u.output_tokens, modelo: MODEL }));
+    if (!plan) return send(res, 502, { error: 'formato', message: 'La IA respondió algo que no es un plano. Intenta de nuevo.' });
+    return send(res, 200, { plan });
+  } catch (e) {
+    console.error('plano: sin conexión con la API', e && e.message);
+    return send(res, 502, { error: 'red', message: 'No se pudo hablar con la IA. Intenta de nuevo.' });
+  }
+};

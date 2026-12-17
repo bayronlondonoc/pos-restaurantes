@@ -53,7 +53,7 @@ function wzSalon() {
     ${WZ.zs.length > 1 ? `<button class="x" data-a="zsdel" data-id="${i}" aria-label="Quitar la zona ${esc(z.n)}">×</button>` : ''}</div>`).join('')}</div>
   <div class="acts"><button class="btn gh" data-a="zsadd">Agregar zona</button></div>
   <p class="fine">${tot} ${plural(tot, 'mesa', 'mesas')}${bar ? ` y ${bar} ${plural(bar, 'puesto', 'puestos')} de barra` : ''}. Puedes cambiar el número de puestos de cada mesa después, en Ajustes.</p>
-  <div class="wzpl"><div><b>¿Prefieres armarlo con fotos?</b><small>Toma fotos del salón y la IA propone dónde va cada mesa.</small></div><button class="btn gh" data-a="plan">Importar plano</button></div>
+  <div class="wzpl"><div><b>¿Prefieres armarlo con fotos?</b><small>Toma fotos del salón y la IA propone dónde va cada mesa. Después lo ajustas arrastrando.</small></div><div class="acts"><button class="btn" data-a="planed">Plano con fotos</button><button class="btn gh" data-a="plan">Pegar un plano</button></div></div>
   <div class="wzact"><button class="btn gh" data-a="wzback">Atrás</button><button class="btn pri" data-a="wznext">Crear el salón y continuar</button></div>`;
 }
 function buildSalon(zs) {
@@ -122,7 +122,7 @@ function edSalon() {
   const zs = zoneList();
   return `<div class="ajf wide">${zs.length ? zs.map(z => { const ts = tableList(z.id); return `<div class="panel zpan"><div class="zph"><div><h3>${esc(z.n)}</h3><p class="sub">${z.kind === 'barra' ? `${ts.length} ${plural(ts.length, 'puesto', 'puestos')} de barra` : `${ts.length} ${plural(ts.length, 'mesa', 'mesas')}, ${sum(ts, t => (SH[t.shape] || SH.q4).seats)} puestos`}</p></div><div class="acts"><button class="btn gh sm" data-a="zoneedit" data-id="${z.id}">Renombrar</button><button class="btn gh sm" data-a="zonelay" data-id="${z.id}">Reacomodar plano</button></div></div>
     <div class="chips">${ts.map(t => `<button data-a="tbledit" data-id="${t.id}"${live(t) ? ' class="busy"' : ''}>${z.kind === 'barra' ? esc(t.n) : `Mesa ${esc(t.n)}`}${z.kind === 'barra' ? '' : `<em class="seats">${(SH[t.shape] || SH.q4).seats}</em>`}</button>`).join('')}<button class="sug" data-a="tbladdz" data-id="${z.id}">+ ${z.kind === 'barra' ? 'Puesto' : 'Mesa'}</button></div></div>`; }).join('') : '<p class="sub">Aún no tienes zonas.</p>'}
-  <div class="acts"><button class="btn" data-a="zonenew">Agregar zona</button><button class="btn gh" data-a="plan">Importar plano</button><button class="btn gh" data-a="go" data-id="salon">Ver el plano</button></div><p class="fine">En el salón, con Editar plano, arrastras las mesas a su lugar. Con Importar plano traes uno armado con fotos del salón.</p></div>`;
+  <div class="acts"><button class="btn pri" data-a="planed">Plano con fotos</button><button class="btn" data-a="zonenew">Agregar zona</button><button class="btn gh" data-a="plan">Pegar un plano</button><button class="btn gh" data-a="go" data-id="salon">Ver el plano</button></div><p class="fine">Con Plano con fotos tomas fotos del salón y la IA propone dónde va cada mesa; ahí mismo las acomodas. En el salón, con Editar plano, también las mueves arrastrándolas.</p></div>`;
 }
 function edEquipo() {
   const ss = staffList();
@@ -137,7 +137,6 @@ function edDatos() {
 }
 
 /* ---------- plano con fotos ---------- */
-const PLANO_URL = 'https://claude.ai/artifact/WVTgx5f2gpw4885T4W5anR';
 const EL_K = ['barra', 'entrada', 'cocina', 'banos', 'caja', 'escalera', 'columna', 'ventana', 'pared'];
 let PI = null;
 const planned = () => zoneList().some(z => Array.isArray(z.els));
@@ -165,15 +164,9 @@ function planPreview() {
 function planSheet() { PI = { t: '', pl: null }; renderPlanSheet(); }
 function renderPlanSheet() {
   const busy = planBusy(), has = tableList().length > 0;
-  openSheet(`<h2 class="shh">Importar plano</h2>
-  <p class="shp">Arma el plano con fotos de tu salón y tráelo a Mise en cuatro pasos.</p>
-  <ol class="pisteps">
-    <li><div><b>Abre Plano con fotos en el celular</b><span>Con el botón de abajo. La primera vez te muestra cómo se usa.</span></div></li>
-    <li><div><b>Toma las fotos</b><span>La primera desde la entrada, mirando hacia el fondo, y después una desde cada esquina, sin clientes.</span></div></li>
-    <li><div><b>Crea el plano y ajústalo</b><span>La IA propone las mesas con sus puestos; arrástralas a su lugar si hace falta.</span></div></li>
-    <li><div><b>Copia el plano y pégalo aquí</b><span>Toca Copiar plano y pégalo en la casilla de abajo. Las mesas quedan como las dejaste.</span></div></li>
-  </ol>
-  <div class="acts"><a class="btn gh sm" href="${PLANO_URL}" target="_blank" rel="noopener">Abrir Plano con fotos</a><button class="btn gh sm" data-a="pifile">Elegir archivo</button></div>
+  openSheet(`<h2 class="shh">Pegar un plano</h2>
+  <p class="shp">Si armaste el plano en otro equipo, pégalo aquí o elige el archivo plano-mise.json.</p>
+  <div class="acts"><button class="btn gh sm" data-a="pifile">Elegir archivo</button></div>
   <label class="fld"><span>Plano</span><textarea id="pi-t" rows="4" spellcheck="false" autocomplete="off" placeholder="Pega aquí el plano">${esc(PI.t)}</textarea></label>
   <div id="pi-prev">${planPreview()}</div>
   ${busy ? '<p class="fine warn">Hay mesas ocupadas o reservadas. Cambia el plano cuando el salón esté libre.</p>' : has ? '<p class="fine">Reemplaza las zonas y mesas que tienes ahora. La carta, el equipo y las ventas no cambian.</p>' : ''}
@@ -199,11 +192,45 @@ function applyPlan(pl) {
   });
   U.zone = null; U.table = null; U.edit = false;
 }
+/* editor Plano con fotos (plano.html) abierto dentro de Mise */
+function currentPlan() {
+  return zoneList().map(z => ({ n: z.n, kind: z.kind, els: Array.isArray(z.els) ? clone(z.els) : [], tables: tableList(z.id).map(t => ({ n: String(t.n), shape: t.shape, x: t.x, y: t.y })) })).filter(z => z.tables.length);
+}
+function usePlan(pl) {
+  const c = planCount(pl.zones), wz = !D.setup.done;
+  applyPlan(pl);
+  if (wz) { if (WZ) WZ.zs = null; commit(); }
+  else { feed('setup', `Plano del salón actualizado: ${planSum(c)}`); commit(true); go('salon'); }
+  toast(`Plano listo: ${planSum(c)}`, 'ok');
+}
+function openPlanEditor() {
+  if (planBusy()) { toast('Hay mesas ocupadas o reservadas. Cambia el plano cuando el salón esté libre.', 'warn'); return; }
+  if ($('#plov')) return;
+  if ($('#sheet').firstElementChild) closeSheet();
+  const o = document.createElement('div'); o.className = 'plov'; o.id = 'plov';
+  o.innerHTML = '<iframe src="plano.html" title="Plano con fotos"></iframe>';
+  document.body.appendChild(o);
+  $('#app').inert = true; $('#wz').inert = true;
+}
+function closePlanEditor() {
+  const o = $('#plov'); if (o) o.remove();
+  $('#app').inert = false; $('#wz').inert = false;
+}
+window.miseHost = {
+  plan: currentPlan,
+  close: closePlanEditor,
+  use: p => {
+    const pl = planOf(JSON.stringify(p));
+    if (!pl) { toast('Ese plano no tiene mesas.', 'warn'); return false; }
+    if (planBusy()) { toast('Hay mesas ocupadas o reservadas. Cambia el plano cuando el salón esté libre.', 'warn'); return false; }
+    closePlanEditor(); usePlan(pl); return true;
+  },
+};
 function wzPlano() {
   const zs = zoneList(), c = planCount(zs.map(z => ({ tables: tableList(z.id) })));
   return `<h1 class="wzt">Tu salón</h1><p class="wzl">Usamos el plano que armaste con fotos: ${planSum(c)} en ${zs.length} ${plural(zs.length, 'zona', 'zonas')}. En el salón, con Editar plano, las mueves cuando quieras.</p>
   <div class="wzplans">${zs.map(z => `<figure class="wzplan"><figcaption>${esc(z.n)}</figcaption><div inert>${floorSvg(z.id)}</div></figure>`).join('')}</div>
-  <div class="acts"><button class="btn gh" data-a="plan">Usar otro plano</button><button class="btn gh" data-a="planoff">Armarlo por cantidades</button></div>
+  <div class="acts"><button class="btn gh" data-a="planed">Ajustar con Plano con fotos</button><button class="btn gh" data-a="planoff">Armarlo por cantidades</button></div>
   <div class="wzact"><button class="btn gh" data-a="wzback">Atrás</button><button class="btn pri" data-a="wznext">Continuar</button></div>`;
 }
 
@@ -217,7 +244,7 @@ const TOUR_STEPS = [
   { v: 'salon', el: ['#nav'], t: 'Tu menú', p: 'Desde aquí pasas por todo Mise: el salón, la cocina, los pedidos, los clientes, el inventario, el pulso del día y los ajustes. Te mostramos cada parte en un minuto.' },
   { v: 'salon', el: ['#main .fl', '#main .tgrid'], t: 'El salón', p: 'Cada mesa cambia de color según su estado: libre, ocupada, pidió la cuenta, reservada o por limpiar. Toca una mesa libre para sentar a los clientes o para reservarla.' },
   { v: 'salon', el: ['#main .fl .tb', '#main .tcard'], t: 'La mesa', p: 'Al tocar una mesa ocupada se abre su comanda: eliges los platos con término, opciones y notas, y los mandas a la cocina. Cuando pidan la cuenta, cobras desde ahí mismo: Mise pregunta la propina, divide la cuenta y registra efectivo, tarjeta o Bre-B.' },
-  { v: 'salon', el: ['#top [data-a=edit]'], when: () => innerWidth > 760, t: 'Zonas y plano', p: () => `${zoneList().length > 1 ? 'Arriba cambias de zona. ' : ''}Con Editar plano acomodas las mesas arrastrándolas, y en Ajustes, Salón, puedes traer un plano hecho con fotos del salón.` },
+  { v: 'salon', el: ['#top [data-a=edit]'], when: () => innerWidth > 760, t: 'Zonas y plano', p: () => `${zoneList().length > 1 ? 'Arriba cambias de zona. ' : ''}Con Editar plano acomodas las mesas arrastrándolas. En Ajustes, Salón, con Plano con fotos, la IA arma el plano a partir de fotos del salón.` },
   { v: 'salon', el: ['#side'], t: 'Lo que pasa ahora', p: 'Aquí ves las ventas del día, la ocupación, lo que necesita atención, las próximas reservas y la actividad.' },
   { v: 'kds', el: ['#main .kmain', '#main'], t: 'Cocina', p: 'Las comandas llegan aquí como papeles en un riel, separadas por estación: caliente, fría y bar. Cambian de color a los 8 y a los 15 minutos. Cuando la cocina marca un plato como listo, el mesero lo ve en el salón.' },
   { v: 'pedidos', el: ['#top [data-a=pednew]', '#main [data-a=pednew]', '#main'], t: 'Pedidos', p: 'Para llevar y a domicilio. Con Nuevo pedido anotas quién pide, el teléfono y la dirección. El pedido pasa por la cocina y se cobra como una mesa.' },

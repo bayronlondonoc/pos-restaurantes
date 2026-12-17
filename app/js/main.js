@@ -313,15 +313,12 @@ const A = {
     save(); wzGo(WZ.step + 1);
   },
   plan: () => planSheet(),
+  planed: () => openPlanEditor(),
   tour: () => tourStart(),
   pifile: () => { const i = $('#plf'); if (i) { i.value = ''; i.click(); } },
   pigo: () => {
     if (!PI || !PI.pl || planBusy()) return;
-    const pl = PI.pl, c = planCount(pl.zones), wz = !D.setup.done;
-    applyPlan(pl); PI = null; closeSheet();
-    if (wz) { if (WZ) WZ.zs = null; commit(); }
-    else { feed('setup', `Plano del salón actualizado: ${planSum(c)}`); commit(true); go('salon'); }
-    toast(`Plano importado: ${planSum(c)}`, 'ok');
+    const pl = PI.pl; PI = null; closeSheet(); usePlan(pl);
   },
   planoff: () => { zoneList().forEach(z => { delete z.els; }); if (WZ) WZ.zs = zsFromState(); commit(); },
   wzback: () => { save(); wzGo(WZ.step - 1); },
@@ -479,3 +476,4 @@ archive(); save(); render();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 setTimeout(() => { const b = $('.boot'); if (b) b.remove(); }, 1600);
 if (D.setup.done && !tourSeen()) setTimeout(tourStart, 1900);
+try { const pp = localStorage.getItem('mise-plano-pendiente'); if (pp) { localStorage.removeItem('mise-plano-pendiente'); setTimeout(() => { PI = { t: pp, pl: planOf(pp) }; renderPlanSheet(); }, 1700); } } catch (e) {}
