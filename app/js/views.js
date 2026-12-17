@@ -59,15 +59,27 @@ function go(v) {
   if (v !== 'order') U.tkOpen = false;
   U.edit = false;
   const run = () => { U.view = v; render(!document.startViewTransition || reduced); };
-  if (document.startViewTransition && !reduced) { try { document.startViewTransition(run); return; } catch (e) {} }
+  if (document.startViewTransition && !reduced) { try { const vt = document.startViewTransition(run); if (vt && vt.ready) vt.ready.catch(() => {}); return; } catch (e) {} }
   run();
 }
 
 /* ---------- salón ---------- */
 const plant = (x, y, r) => `<g class="plant" aria-hidden="true"><circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x + r * 0.7}" cy="${y - r * 0.55}" r="${r * 0.72}"/><circle cx="${x - r * 0.6}" cy="${y - r * 0.5}" r="${r * 0.6}"/></g>`;
+const EL_L = { barra: 'Barra', cocina: 'Cocina', banos: 'Baños', caja: 'Caja', escalera: 'Escalera' };
+function elSvg(e) {
+  const x = e.x - e.w / 2, y = e.y - e.h / 2;
+  const line = c => (e.w >= e.h ? `<line class="${c}" x1="${x}" y1="${e.y}" x2="${x + e.w}" y2="${e.y}"/>` : `<line class="${c}" x1="${e.x}" y1="${y}" x2="${e.x}" y2="${y + e.h}"/>`);
+  if (e.k === 'ventana') return line('win');
+  if (e.k === 'pared') return line('elw');
+  if (e.k === 'columna') return `<rect class="elc" x="${x}" y="${y}" width="${e.w}" height="${e.h}" rx="4"/>`;
+  if (e.k === 'entrada') return `${line('eld')}<text class="dl eldt" x="${clamp(e.x, 70, 890)}" y="${clamp(e.y + (e.y > 700 ? -24 : 24), 30, 790)}">Entrada</text>`;
+  const l = EL_L[e.k] || '';
+  return `<rect class="${e.k === 'barra' ? 'counter' : 'ela'}" x="${x}" y="${y}" width="${e.w}" height="${e.h}" rx="${Math.min(14, e.h / 2, e.w / 2)}"/>${l && e.w > 60 && e.h > 24 ? `<text class="dl" x="${e.x}" y="${e.y}">${l}</text>` : ''}`;
+}
 function decor(z) {
   const zz = zone(z) || {};
   const base = cls => `<rect class="${cls}" x="16" y="16" width="928" height="788" rx="22"/>`;
+  if (Array.isArray(zz.els)) { const terr = TERRAZA.test(norm(zz.n)); return `${base(terr ? 'terr' : 'room')}<rect x="16" y="16" width="928" height="788" rx="22" fill="url(#${terr ? 'deck' : 'tiles'})"/>${zz.els.map(elSvg).join('')}`; }
   if (zz.kind === 'barra') return `${base('room')}<rect x="16" y="16" width="928" height="788" rx="22" fill="url(#tiles)"/><g class="fx"><rect x="120" y="40" width="720" height="54" rx="10"/></g>${range(0, 22).map(i => `<circle class="bottle" cx="${150 + i * 30}" cy="67" r="${i % 3 ? 7 : 9}"/>`).join('')}<rect class="counter" x="110" y="124" width="740" height="64" rx="32"/><text class="dl" x="480" y="157">Barra</text>${plant(56, 772, 20)}${plant(904, 772, 18)}`;
   if (TERRAZA.test(norm(zz.n))) return `${base('terr')}<rect x="16" y="16" width="928" height="788" rx="22" fill="url(#deck)"/><path class="wall" d="M16 804V38a22 22 0 0 1 22-22H944"/><path class="barand" d="M944 16V782a22 22 0 0 1-22 22H16"/>${plant(52, 54, 18)}${plant(908, 56, 16)}${plant(54, 772, 20)}${plant(906, 774, 17)}`;
   return `${base('room')}<rect x="16" y="16" width="928" height="788" rx="22" fill="url(#tiles)"/><path class="win" d="M16 120V250M16 400V530"/>${plant(52, 774, 20)}${plant(906, 774, 16)}`;
@@ -137,7 +149,7 @@ function sidePanel() {
 }
 function vSalon() {
   const zs = zoneList();
-  if (!zs.length) return emptyView('salon', 'Aún no hay mesas', 'Crea las zonas y las mesas de tu restaurante para empezar a sentar clientes.', '<button class="btn pri" data-a="ajgo" data-id="salon">Configurar el salón</button>');
+  if (!zs.length) return emptyView('salon', 'Aún no hay mesas', 'Crea las zonas y las mesas de tu restaurante para empezar a sentar clientes.', '<button class="btn pri" data-a="ajgo" data-id="salon">Configurar el salón</button><button class="btn gh" data-a="plan">Importar plano</button>');
   if (!zone(U.zone)) U.zone = zs[0].id;
   const zt = tableList(U.zone), cnt = st => zt.filter(t => t.st === st).length;
   const pg = U.pendingGuest && guest(U.pendingGuest);

@@ -42,6 +42,7 @@ function zsFromState() {
   return zs.length ? zs : [{ n: 'Salón', kind: 'mesas', cnt: 8, seats: 4 }];
 }
 function wzSalon() {
+  if (planned() && tableList().length) return wzPlano();
   if (!WZ.zs) WZ.zs = zsFromState();
   const tot = sum(WZ.zs.filter(z => z.kind === 'mesas'), z => z.cnt), bar = sum(WZ.zs.filter(z => z.kind === 'barra'), z => z.cnt);
   return `<h1 class="wzt">Tu salón</h1><p class="wzl">Dinos cuántas mesas tienes en cada zona. Armamos el plano y después lo acomodas arrastrando las mesas.</p>
@@ -52,6 +53,7 @@ function wzSalon() {
     ${WZ.zs.length > 1 ? `<button class="x" data-a="zsdel" data-id="${i}" aria-label="Quitar la zona ${esc(z.n)}">×</button>` : ''}</div>`).join('')}</div>
   <div class="acts"><button class="btn gh" data-a="zsadd">Agregar zona</button></div>
   <p class="fine">${tot} ${plural(tot, 'mesa', 'mesas')}${bar ? ` y ${bar} ${plural(bar, 'puesto', 'puestos')} de barra` : ''}. Puedes cambiar el número de puestos de cada mesa después, en Ajustes.</p>
+  <div class="wzpl"><div><b>¿Prefieres armarlo con fotos?</b><small>Toma fotos del salón y la IA propone dónde va cada mesa.</small></div><button class="btn gh" data-a="plan">Importar plano</button></div>
   <div class="wzact"><button class="btn gh" data-a="wzback">Atrás</button><button class="btn pri" data-a="wznext">Crear el salón y continuar</button></div>`;
 }
 function buildSalon(zs) {
@@ -120,7 +122,7 @@ function edSalon() {
   const zs = zoneList();
   return `<div class="ajf wide">${zs.length ? zs.map(z => { const ts = tableList(z.id); return `<div class="panel zpan"><div class="zph"><div><h3>${esc(z.n)}</h3><p class="sub">${z.kind === 'barra' ? `${ts.length} ${plural(ts.length, 'puesto', 'puestos')} de barra` : `${ts.length} ${plural(ts.length, 'mesa', 'mesas')}, ${sum(ts, t => (SH[t.shape] || SH.q4).seats)} puestos`}</p></div><div class="acts"><button class="btn gh sm" data-a="zoneedit" data-id="${z.id}">Renombrar</button><button class="btn gh sm" data-a="zonelay" data-id="${z.id}">Reacomodar plano</button></div></div>
     <div class="chips">${ts.map(t => `<button data-a="tbledit" data-id="${t.id}"${live(t) ? ' class="busy"' : ''}>${z.kind === 'barra' ? esc(t.n) : `Mesa ${esc(t.n)}`}${z.kind === 'barra' ? '' : `<em class="seats">${(SH[t.shape] || SH.q4).seats}</em>`}</button>`).join('')}<button class="sug" data-a="tbladdz" data-id="${z.id}">+ ${z.kind === 'barra' ? 'Puesto' : 'Mesa'}</button></div></div>`; }).join('') : '<p class="sub">Aún no tienes zonas.</p>'}
-  <div class="acts"><button class="btn" data-a="zonenew">Agregar zona</button><button class="btn gh" data-a="go" data-id="salon">Ver el plano</button></div><p class="fine">En el salón, con Editar plano, arrastras las mesas a su lugar.</p></div>`;
+  <div class="acts"><button class="btn" data-a="zonenew">Agregar zona</button><button class="btn gh" data-a="plan">Importar plano</button><button class="btn gh" data-a="go" data-id="salon">Ver el plano</button></div><p class="fine">En el salón, con Editar plano, arrastras las mesas a su lugar. Con Importar plano traes uno armado con fotos del salón.</p></div>`;
 }
 function edEquipo() {
   const ss = staffList();
@@ -132,6 +134,71 @@ function edDatos() {
   return `<div class="ajf"><fieldset class="fs"><legend>Dónde están tus datos</legend><p class="sub">${SYNC.mode === 'local' ? 'Por ahora todo se guarda en este navegador, en este equipo. Si borras los datos del navegador o cambias de equipo, se pierde. Descarga una copia con frecuencia.' : 'Tus datos se guardan en línea y se sincronizan entre los equipos del restaurante.'}</p></fieldset>
   <fieldset class="fs"><legend>Copia de seguridad</legend><div class="sw"><span><b>Descargar una copia</b><small>Carta, mesas, equipo, clientes y ventas de los últimos días (${ns} ${plural(ns, 'venta', 'ventas')}).</small></span><button class="btn gh sm" type="button" data-a="expgo">Descargar</button></div><div class="sw"><span><b>Restaurar una copia</b><small>Reemplaza lo que hay en este equipo por la copia que elijas.</small></span><button class="btn gh sm" type="button" data-a="impgo">Elegir archivo</button></div></fieldset>
   <fieldset class="fs"><legend>Empezar de cero</legend><div class="sw"><span><b>Borrar todo</b><small>Elimina el restaurante, la carta, las mesas, los clientes y las ventas de este equipo.</small></span><button class="btn bad sm" type="button" data-a="wipe">Borrar todo</button></div></fieldset></div>`;
+}
+
+/* ---------- plano con fotos ---------- */
+const PLANO_URL = 'https://claude.ai/artifact/WVTgx5f2gpw4885T4W5anR';
+const EL_K = ['barra', 'entrada', 'cocina', 'banos', 'caja', 'escalera', 'columna', 'ventana', 'pared'];
+let PI = null;
+const planned = () => zoneList().some(z => Array.isArray(z.els));
+const planBusy = () => tableList().some(t => live(t) || t.st === 'res');
+const planCount = zs => { const ts = zs.flatMap(z => z.tables), st = ts.filter(t => t.shape === 'st').length; return { me: ts.length - st, st }; };
+const planSum = c => `${c.me} ${plural(c.me, 'mesa', 'mesas')}${c.st ? ` y ${c.st} ${plural(c.st, 'puesto', 'puestos')} de barra` : ''}`;
+function planOf(txt) {
+  let x = null; try { x = JSON.parse(String(txt || '').trim()); } catch (e) { return null; }
+  if (!isObj(x) || x.app !== 'mise-plano' || !Array.isArray(x.zones)) return null;
+  const num = (v, a, b, d) => { const n = +v; return isFinite(n) ? clamp(Math.round(n), a, b) : d; };
+  const zs = x.zones.filter(isObj).slice(0, 8).map((z, i) => ({
+    n: String(z.n ?? '').trim().slice(0, 30) || `Zona ${i + 1}`,
+    kind: z.kind === 'barra' ? 'barra' : 'mesas',
+    els: (Array.isArray(z.els) ? z.els : []).filter(e => isObj(e) && EL_K.includes(e.k)).slice(0, 30).map(e => ({ k: e.k, x: num(e.x, 0, 960, 480), y: num(e.y, 0, 820, 410), w: num(e.w, 4, 930, 80), h: num(e.h, 4, 790, 40) })),
+    tables: (Array.isArray(z.tables) ? z.tables : []).filter(t => isObj(t) && Object.prototype.hasOwnProperty.call(SH, t.shape)).slice(0, 120).map(t => ({ n: String(t.n ?? '').trim().slice(0, 12), shape: t.shape, x: num(t.x, 20, 940, 480), y: num(t.y, 20, 800, 410) }))
+  })).filter(z => z.tables.length);
+  return zs.length ? { zones: zs } : null;
+}
+function planPreview() {
+  if (!PI.t.trim()) return '<p class="fine">Pega aquí el plano que copiaste, o elige el archivo plano-mise.json.</p>';
+  if (!PI.pl) return '<p class="fine warn">Esto no es un plano de Mise. Cópialo de nuevo desde Plano con fotos.</p>';
+  const nz = PI.pl.zones.length;
+  return `<p class="fine ok">Trae ${planSum(planCount(PI.pl.zones))} en ${nz} ${plural(nz, 'zona', 'zonas')}: ${esc(list(PI.pl.zones.map(z => z.n)))}.</p>`;
+}
+function planSheet() { PI = { t: '', pl: null }; renderPlanSheet(); }
+function renderPlanSheet() {
+  const busy = planBusy(), has = tableList().length > 0;
+  openSheet(`<h2 class="shh">Importar plano</h2>
+  <p class="shp">Toma fotos del salón en Plano con fotos, copia el plano que arma y pégalo aquí. Las mesas quedan donde las dejaste.</p>
+  <div class="acts"><a class="btn gh sm" href="${PLANO_URL}" target="_blank" rel="noopener">Abrir Plano con fotos</a><button class="btn gh sm" data-a="pifile">Elegir archivo</button></div>
+  <label class="fld"><span>Plano</span><textarea id="pi-t" rows="4" spellcheck="false" autocomplete="off" placeholder="Pega aquí el plano">${esc(PI.t)}</textarea></label>
+  <div id="pi-prev">${planPreview()}</div>
+  ${busy ? '<p class="fine warn">Hay mesas ocupadas o reservadas. Cambia el plano cuando el salón esté libre.</p>' : has ? '<p class="fine">Reemplaza las zonas y mesas que tienes ahora. La carta, el equipo y las ventas no cambian.</p>' : ''}
+  <div class="shact"><button class="btn gh" data-a="sclose">Cancelar</button><button class="btn pri" id="pigo" data-a="pigo"${!PI.pl || busy ? ' disabled' : ''}>Usar este plano</button></div>`);
+}
+function readPlan(file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => { const t = String(r.result || ''); PI = { t, pl: planOf(t) }; renderPlanSheet(); if (!PI.pl) toast('Ese archivo no es un plano de Mise.', 'bad'); };
+  r.readAsText(file);
+}
+function applyPlan(pl) {
+  vals(D.tables).forEach(t => { if (t.zone !== '_ped') { delete D.tables[t.id]; delete D.orders[t.id]; } });
+  vals(D.res).forEach(r => { if (r.table && !tab(r.table)) r.table = null; });
+  Object.keys(D.zones).forEach(k => delete D.zones[k]);
+  const used = new Set();
+  pl.zones.forEach((z, i) => {
+    const id = 'z' + uid(); D.zones[id] = { id, n: z.n, kind: z.kind, o: i + 1, els: z.els };
+    z.tables.forEach(p => {
+      const t = addTable(id, SH[p.shape].seats, p.n && !used.has(norm(p.n)) ? p.n : null);
+      Object.assign(t, { shape: p.shape, x: p.x, y: p.y }); used.add(norm(t.n));
+    });
+  });
+  U.zone = null; U.table = null; U.edit = false;
+}
+function wzPlano() {
+  const zs = zoneList(), c = planCount(zs.map(z => ({ tables: tableList(z.id) })));
+  return `<h1 class="wzt">Tu salón</h1><p class="wzl">Usamos el plano que armaste con fotos: ${planSum(c)} en ${zs.length} ${plural(zs.length, 'zona', 'zonas')}. En el salón, con Editar plano, las mueves cuando quieras.</p>
+  <div class="wzplans">${zs.map(z => `<figure class="wzplan"><figcaption>${esc(z.n)}</figcaption><div inert>${floorSvg(z.id)}</div></figure>`).join('')}</div>
+  <div class="acts"><button class="btn gh" data-a="plan">Usar otro plano</button><button class="btn gh" data-a="planoff">Armarlo por cantidades</button></div>
+  <div class="wzact"><button class="btn gh" data-a="wzback">Atrás</button><button class="btn pri" data-a="wznext">Continuar</button></div>`;
 }
 
 /* ---------- formularios ---------- */

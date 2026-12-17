@@ -842,3 +842,17 @@ select:focus{outline:none;border-color:var(--mint)}
   .rrow{grid-template-columns:minmax(0,1fr) 90px 44px}
   .ajtabs{margin:14px -16px 20px;padding:0 16px}
 }
+
+/* Plano con fotos: elementos del croquis y vista previa en el registro */
+.ela{fill:rgba(205,232,216,.05);stroke:rgba(205,232,216,.22);stroke-width:2;stroke-dasharray:7 6}
+.elc{fill:#2E5C4B}
+.elw{stroke:#2E5C4B;stroke-width:8;stroke-linecap:round}
+.eld{stroke:var(--saffron);stroke-width:6;stroke-linecap:round}
+.dl.eldt{fill:var(--saffron)}
+.fine.ok{color:var(--mint)}
+.wzpl{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;border-radius:14px;background:var(--s2);border:1px solid var(--line);margin:10px 0 4px}
+.wzpl b{display:block;font-weight:700}.wzpl small{display:block;color:var(--ink2);font-size:14px}
+.wzplans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin:8px 0 14px}
+.wzplan{margin:0;display:flex;flex-direction:column;gap:6px}
+.wzplan figcaption{font-weight:650;color:var(--ink2);font-size:14px}
+.wzplan .fl{min-width:0;width:100%;height:auto;aspect-ratio:960/820;display:block;border-radius:14px}

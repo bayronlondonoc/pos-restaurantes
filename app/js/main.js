@@ -309,9 +309,20 @@ const A = {
       const miss = [!D.rest.name && 'el nombre del restaurante', !D.rest.owner && 'tu nombre', !D.rest.phone && 'tu celular'].filter(Boolean);
       if (miss.length) { toast(`Falta ${list(miss)}`, 'warn'); const f = !D.rest.name ? 'r-name' : !D.rest.owner ? 'r-owner' : 'r-phone', el = document.getElementById(f); if (el) el.focus(); return; }
     }
-    if (WZ.step === 3) { if (!sum(WZ.zs, z => z.cnt)) { toast('Agrega al menos una mesa', 'warn'); return; } buildSalon(WZ.zs.map((z, i) => ({ ...z, n: fv('zs-n-' + i) || z.n }))); WZ.zs = null; }
+    if (WZ.step === 3 && !planned()) { if (!sum(WZ.zs, z => z.cnt)) { toast('Agrega al menos una mesa', 'warn'); return; } buildSalon(WZ.zs.map((z, i) => ({ ...z, n: fv('zs-n-' + i) || z.n }))); WZ.zs = null; }
     save(); wzGo(WZ.step + 1);
   },
+  plan: () => planSheet(),
+  pifile: () => { const i = $('#plf'); if (i) { i.value = ''; i.click(); } },
+  pigo: () => {
+    if (!PI || !PI.pl || planBusy()) return;
+    const pl = PI.pl, c = planCount(pl.zones), wz = !D.setup.done;
+    applyPlan(pl); PI = null; closeSheet();
+    if (wz) { if (WZ) WZ.zs = null; commit(); }
+    else { feed('setup', `Plano del salón actualizado: ${planSum(c)}`); commit(true); go('salon'); }
+    toast(`Plano importado: ${planSum(c)}`, 'ok');
+  },
+  planoff: () => { zoneList().forEach(z => { delete z.els; }); if (WZ) WZ.zs = zsFromState(); commit(); },
   wzback: () => { save(); wzGo(WZ.step - 1); },
   wzdone: () => { D.setup = { done: true, at: now() }; feed('setup', `${D.rest.name} empezó a usar Mise`); WZ = null; U.view = 'salon'; U.zone = null; commit(); toast(`Listo${D.rest.owner ? ', ' + D.rest.owner.split(' ')[0] : ''}. Toca una mesa libre para sentar a tus primeros clientes.`, 'ok'); },
   zskind: (i, el) => { const z = WZ.zs[+i]; z.kind = el.dataset.k; z.seats = z.kind === 'barra' ? 1 : z.seats === 1 ? 4 : z.seats; renderWizard(); },
@@ -386,6 +397,7 @@ document.addEventListener('input', e => {
   else if (id === 'cnt' && CS) CS.counted = t.value.replace(/\D/g, '');
   else if (id.startsWith('r-')) { const k = id.slice(2); if (k in D.rest) D.rest[k] = t.value; }
   else if (t.dataset && t.dataset.zs != null && WZ && WZ.zs && WZ.zs[+t.dataset.zs]) WZ.zs[+t.dataset.zs].n = t.value;
+  else if (id === 'pi-t' && PI) { PI.t = t.value; PI.pl = planOf(t.value); const pv = $('#pi-prev'), b = $('#pigo'); if (pv) pv.innerHTML = planPreview(); if (b) b.disabled = !PI.pl || planBusy(); }
   else if (id === 'pl-t' && PASTE) {
     PASTE.t = t.value;
     const pr = parseMenu(t.value), pv = $('#pl-prev'), b = $('#pladd');
@@ -406,6 +418,7 @@ document.addEventListener('change', e => {
   else if (id === 'pl-s' && PASTE) PASTE.s = t.value;
   else if (id.startsWith('r-')) save();
   else if (id === 'impf') importFile(t.files && t.files[0]);
+  else if (id === 'plf') readPlan(t.files && t.files[0]);
 });
 document.addEventListener('submit', e => {
   e.preventDefault();
