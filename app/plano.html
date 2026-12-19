@@ -318,6 +318,25 @@ function drawThumbs() {
 /* IA: la función de Mise en Vercel le pasa las fotos a Claude */
 const API_URL = String(window.MISE_API || '').replace(/\/$/, '') + '/api/plano';
 const toDataURL = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+/* Vercel no deja pasar pedidos de más de 4,5 MB y el base64 pesa 4/3 más: las fotos juntas no pasan de 3 MB
+   (el mismo tope de api/plano.js). Si pasan, se vuelven a comprimir todas, cada vez un poco más. */
+const MAX_FOTOS_BYTES = 3 * 1024 * 1024 - 64 * 1024;
+const PASOS = [[1400, 0.7], [1400, 0.6], [1200, 0.6], [1000, 0.6], [800, 0.55]];
+const pesoFotos = list => list.reduce((a, p) => a + p.blob.size, 0);
+async function ajustarPeso(list) {
+  if (pesoFotos(list) <= MAX_FOTOS_BYTES) return list;
+  for (const [lado, q] of PASOS) {
+    const out = [];
+    for (const p of list) {
+      const bmp = await createImageBitmap(p.blob), sc = Math.min(1, lado / Math.max(bmp.width, bmp.height));
+      const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc);
+      cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+      out.push({ blob: await new Promise(r => cv.toBlob(r, 'image/jpeg', q)) });
+    }
+    if (pesoFotos(out) <= MAX_FOTOS_BYTES) return out;
+  }
+  return null;
+}
 const OFF = 'La IA del plano todavía no está conectada. Mientras tanto, arma el plano a mano con Agregar mesa.';
 let ac = null;
 async function make() {
@@ -328,13 +347,16 @@ async function make() {
   const t0 = Date.now(); status('Enviando las fotos…');
   timer = setInterval(() => status(`Mirando las fotos y armando el plano… ${Math.round((Date.now() - t0) / 1000)} s`), 500);
   try {
-    const fotos = await Promise.all(photos.map(p => toDataURL(p.blob)));
+    const PESADAS = 'Las fotos pesan demasiado. Quita una foto e intenta de nuevo.';
+    const listas = await ajustarPeso(photos);
+    if (!listas) { clearInterval(timer); status(PESADAS, 'warn'); return; }
+    const fotos = await Promise.all(listas.map(p => toDataURL(p.blob)));
     const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fotos, pista: S.hint.trim() }), signal: sig });
     const j = await r.json().catch(() => null);
     clearInterval(timer);
     if (!r.ok || !j || !j.plan) {
       const off = r.status === 404 || r.status === 405 || (j && j.error === 'sin_llave');
-      status(off ? OFF : r.status === 504 ? 'La IA se demoró demasiado. Prueba con menos fotos.' : (j && j.message) || 'No se pudo crear el plano. Intenta de nuevo.', off ? 'warn' : 'bad');
+      status(off ? OFF : (j && j.message) || (r.status === 504 ? 'La IA se demoró demasiado. Prueba con menos fotos.' : r.status === 413 ? PESADAS : 'No se pudo crear el plano. Intenta de nuevo.'), off ? 'warn' : 'bad');
       return;
     }
     const raw = j.plan, zs = fromAI(raw);

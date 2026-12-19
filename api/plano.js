@@ -7,14 +7,25 @@
     MISE_ORIGINS        opcional. Sitios que pueden usar la función, separados por coma.
                         Por defecto: https://bayronlondonoc.github.io (y siempre el propio dominio de Vercel).
     MISE_PLANO_MODEL    opcional. Modelo de Claude. Por defecto claude-sonnet-5-5.
+    MISE_PLANO_ESFUERZO opcional. Cuánto piensa la IA: low, medium, high, xhigh o max. Por defecto medium.
     MISE_PLANO_POR_HORA opcional. Planos por hora desde una misma conexión. Por defecto 12.
+
+  Límites:
+    - Vercel no deja pasar pedidos de más de 4,5 MB. Las fotos viajan en base64 (pesan 4/3 más),
+      así que el tope es 3 MB de fotos; la app las recomprime antes de mandarlas si pasan de ahí.
+    - Lo que piensa la IA cuenta dentro de MAX_TOKENS, por eso el margen es amplio.
+    - vercel.json da 120 s a la función; la llamada a la IA se corta antes para responder con un aviso claro.
 */
 const MODEL = process.env.MISE_PLANO_MODEL || 'claude-sonnet-5-5';
+const ESFUERZOS = ['low', 'medium', 'high', 'xhigh', 'max'];
+const ESFUERZO = ESFUERZOS.includes(process.env.MISE_PLANO_ESFUERZO) ? process.env.MISE_PLANO_ESFUERZO : 'medium';
 const API = (process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com').replace(/\/$/, '');
 const ORIGINS = (process.env.MISE_ORIGINS || 'https://bayronlondonoc.github.io').split(',').map(s => s.trim()).filter(Boolean);
 const POR_HORA = Math.max(1, parseInt(process.env.MISE_PLANO_POR_HORA || '12', 10) || 12);
 const MAX_FOTOS = 6;
-const MAX_BYTES = 3.6 * 1024 * 1024;
+const MAX_BYTES = 3 * 1024 * 1024;
+const MAX_TOKENS = 16000;
+const TIEMPO_IA = 110 * 1000;
 const hits = new Map();
 
 function prompt(n, pista) {
@@ -91,7 +102,8 @@ module.exports = async function handler(req, res) {
     const r = await fetch(API + '/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 8000, messages: [{ role: 'user', content }] }),
+      body: JSON.stringify({ model: MODEL, max_tokens: MAX_TOKENS, output_config: { effort: ESFUERZO }, messages: [{ role: 'user', content }] }),
+      signal: AbortSignal.timeout(TIEMPO_IA),
     });
     const data = await r.json().catch(() => null);
     if (!r.ok) {
@@ -100,14 +112,20 @@ module.exports = async function handler(req, res) {
       const busy = r.status === 429 || r.status === 529 || type === 'overloaded_error' || type === 'rate_limit_error';
       return send(res, busy ? 429 : 502, { error: 'ia', message: busy ? 'La IA está ocupada en este momento. Intenta de nuevo en un rato.' : 'La IA no pudo leer las fotos. Intenta de nuevo.' });
     }
+    // Se lee por tipo de bloque: la respuesta puede empezar con bloques de razonamiento (thinking) vacíos.
+    const fin = data && data.stop_reason;
     const text = ((data && data.content) || []).filter(b => b && b.type === 'text').map(b => b.text).join('');
-    const plan = extractJson(text);
+    const plan = fin === 'refusal' ? null : extractJson(text);
     const u = (data && data.usage) || {};
-    console.log(JSON.stringify({ plano: plan ? 'ok' : 'sin_formato', fotos: fotos.length, entrada: u.input_tokens, salida: u.output_tokens, modelo: MODEL }));
+    console.log(JSON.stringify({ plano: plan ? 'ok' : 'sin_formato', fin, fotos: fotos.length, entrada: u.input_tokens, salida: u.output_tokens, modelo: MODEL, esfuerzo: ESFUERZO }));
+    if (fin === 'refusal') return send(res, 502, { error: 'rechazo', message: 'La IA no pudo trabajar con estas fotos. Prueba con otras fotos del salón.' });
+    if (!plan && fin === 'max_tokens') return send(res, 502, { error: 'incompleto', message: 'La IA no alcanzó a terminar el plano. Prueba con menos fotos.' });
     if (!plan) return send(res, 502, { error: 'formato', message: 'La IA respondió algo que no es un plano. Intenta de nuevo.' });
     return send(res, 200, { plan });
   } catch (e) {
-    console.error('plano: sin conexión con la API', e && e.message);
+    const tarde = e && (e.name === 'TimeoutError' || e.name === 'AbortError');
+    console.error(tarde ? 'plano: la IA se demoró demasiado' : 'plano: sin conexión con la API', e && e.message);
+    if (tarde) return send(res, 504, { error: 'tiempo', message: 'La IA se demoró demasiado. Prueba con menos fotos.' });
     return send(res, 502, { error: 'red', message: 'No se pudo hablar con la IA. Intenta de nuevo.' });
   }
 };

@@ -2,3 +2,9 @@
 Thumbs.db
 node_modules/
 *.log
+
+# Llaves y configuración local de Vercel (vercel dev, vercel link, vercel env pull): nunca se suben.
+.env
+.env.*
+!.env.example
+.vercel/

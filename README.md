@@ -10,7 +10,7 @@ Punto de venta para restaurantes a la mesa en Medellín. La carpeta tiene la app
 | `landing/` | Landing comercial con el mismo sistema visual de la app. |
 | `app/plano.html` | Plano con fotos dentro de Mise: cámara, IA, ajuste y "Usar este plano". |
 | `api/plano.js` | Función de Vercel que le pasa las fotos a la API de Claude. La llave vive en Vercel, nunca en el navegador. |
-| `vercel.json` | Configuración de la función (tiempo máximo 60 s). |
+| `vercel.json` | Configuración de la función (tiempo máximo 120 s). |
 | `plano/` | Versión de Plano con fotos que corre dentro de Claude, con la cuenta de Bayron. |
 | `docs/analisis-competencia.md` | Análisis de los 8 POS revisados y requisitos legales en Colombia, a diciembre de 2026. |
 | `CLAUDE.md` | Contexto del proyecto para trabajar con Claude Code. |

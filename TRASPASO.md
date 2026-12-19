@@ -22,7 +22,7 @@ La carpeta `Proyectos IA/POS Restaurantes` del computador era una copia, no un c
 
 1. **App en limpio con registro** de 5 pasos: restaurante, carta, salón, equipo y listo. Datos en `localStorage` por equipo, sincronizados entre pestañas.
 2. **Plano con fotos dentro de la app** (`app/plano.html`, abierto en iframe desde el registro, Ajustes › Salón y el salón vacío). Cámara (`capture="environment"`), hasta 6 fotos (1400 px, JPEG 0,8), IA por `api/plano.js`, editor de mesas y zonas, "Usar este plano" directo al salón, tutorial propio. Sin IA conectada se puede armar el plano a mano.
-3. **Función de Vercel `api/plano.js`**: recibe `{ fotos, pista }`, llama a la API de Claude (`claude-sonnet-5-5`, `anthropic-version: 2023-06-01`), devuelve `{ plan }`. Valida CORS (GitHub Pages de Bayron y su propio dominio), limita 12 planos por hora por conexión, registra tokens en los logs. `vercel.json` da 60 s máximos.
+3. **Función de Vercel `api/plano.js`**: recibe `{ fotos, pista }`, llama a la API de Claude (`claude-sonnet-5-5`, `anthropic-version: 2023-06-01`), devuelve `{ plan }`. Valida CORS (GitHub Pages de Bayron y su propio dominio), limita 12 planos por hora por conexión, registra tokens y `stop_reason` en los logs. Esfuerzo `medium`, `max_tokens` 16.000, avisos propios si la IA rechaza o no termina, y corte a los 110 s con aviso (`vercel.json` da 120 s). Tope de 3 MB de fotos por el límite de 4,5 MB de Vercel; la app recomprime si pasan.
 4. **`app/config.js`**: en `*.vercel.app` usa la función del mismo sitio; en cualquier otro lugar usa `https://mise-pos-medellin.vercel.app`.
 5. **Pegar un plano** (hoja secundaria): para planos hechos en la versión de Claude.
 6. **Recorrido guiado de toda la app** (`TOUR_STEPS` en `js/setup.js`): se abre solo al terminar el registro y una vez por equipo; se repite desde Ajustes, Buscar y el pie del menú.
@@ -46,4 +46,4 @@ Se probó con Playwright y Chrome, con la IA simulada (interceptando `**/api/pla
 - Recorrido en computador, tablet y celular; quitar mesas desde el plano y desde Ajustes.
 - La función `api/plano.js` contra una API simulada: CORS, sin llave, sin fotos, foto dañada, IA ocupada, respuesta sin plano y límite por hora.
 
-Para servir en local: `npx serve pos-restaurantes` y abrir `/app/`. Para probar la función en local: `vercel dev` dentro de `pos-restaurantes` con `ANTHROPIC_API_KEY` en `.env.local` (nunca subir ese archivo).
+Para servir en local: `node .claude/static-server.js` (puerto 8765, es la configuración de `.claude/launch.json`) o `npx serve .`, y abrir `/app/`. Para probar la función en local: `vercel dev` en la raíz del repositorio con `ANTHROPIC_API_KEY` en `.env.local`. `.gitignore` deja por fuera `.env*` y `.vercel/`, pero revisa `git status` antes de subir.
