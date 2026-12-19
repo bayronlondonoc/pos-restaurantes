@@ -2,13 +2,20 @@
   Mise · Plano con fotos
   Función de Vercel: recibe las fotos del salón y le pide a Claude el boceto del plano.
 
-  Variables de entorno en Vercel:
-    ANTHROPIC_API_KEY   obligatoria. La llave de la API de Claude. Nunca va en el código ni en el navegador.
-    MISE_ORIGINS        opcional. Sitios que pueden usar la función, separados por coma.
+  Cómo llega a Claude (sin llave en el código ni en el navegador):
+    1. Si existe ANTHROPIC_API_KEY, va directo a la API de Claude y cobra la consola de Claude.
+    2. Si no, va por AI Gateway de Vercel con el token OIDC que Vercel le pone a cada pedido
+       (encabezado x-vercel-oidc-token). No necesita llave y cobra del saldo de AI Gateway del equipo.
+    Sin ninguna de las dos responde 503 sin_llave.
+
+  Variables de entorno en Vercel (todas opcionales):
+    ANTHROPIC_API_KEY   La llave de la API de Claude, si se quiere ir directo y no por AI Gateway.
+    MISE_ORIGINS        Sitios que pueden usar la función, separados por coma.
                         Por defecto: https://bayronlondonoc.github.io (y siempre el propio dominio de Vercel).
-    MISE_PLANO_MODEL    opcional. Modelo de Claude. Por defecto claude-sonnet-5-5.
-    MISE_PLANO_ESFUERZO opcional. Cuánto piensa la IA: low, medium, high, xhigh o max. Por defecto medium.
-    MISE_PLANO_POR_HORA opcional. Planos por hora desde una misma conexión. Por defecto 12.
+    MISE_PLANO_MODEL    Modelo de Claude por la API directa. Por defecto claude-sonnet-5-5.
+    MISE_PLANO_MODEL_GATEWAY Modelo por AI Gateway. Por defecto anthropic/claude-sonnet-5.5.
+    MISE_PLANO_ESFUERZO Cuánto piensa la IA: low, medium, high, xhigh o max. Por defecto medium.
+    MISE_PLANO_POR_HORA Planos por hora desde una misma conexión. Por defecto 12.
 
   Límites:
     - Vercel no deja pasar pedidos de más de 4,5 MB. Las fotos viajan en base64 (pesan 4/3 más),
@@ -20,6 +27,8 @@ const MODEL = process.env.MISE_PLANO_MODEL || 'claude-sonnet-5-5';
 const ESFUERZOS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const ESFUERZO = ESFUERZOS.includes(process.env.MISE_PLANO_ESFUERZO) ? process.env.MISE_PLANO_ESFUERZO : 'medium';
 const API = (process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com').replace(/\/$/, '');
+const GATEWAY = (process.env.MISE_GATEWAY_URL || 'https://ai-gateway.vercel.sh').replace(/\/$/, '');
+const MODEL_GATEWAY = process.env.MISE_PLANO_MODEL_GATEWAY || 'anthropic/claude-sonnet-5.5';
 const ORIGINS = (process.env.MISE_ORIGINS || 'https://bayronlondonoc.github.io').split(',').map(s => s.trim()).filter(Boolean);
 const POR_HORA = Math.max(1, parseInt(process.env.MISE_PLANO_POR_HORA || '12', 10) || 12);
 const MAX_FOTOS = 6;
@@ -72,6 +81,14 @@ function extractJson(text) {
   try { const x = JSON.parse(t.slice(a, b + 1)); return x && Array.isArray(x.zones) ? x : null; } catch (e) { return null; }
 }
 
+// La llave directa manda; si no hay, el token OIDC que Vercel pone en cada pedido abre AI Gateway.
+function acceso(req) {
+  if (process.env.ANTHROPIC_API_KEY) return { via: 'anthropic', url: API + '/v1/messages', model: MODEL, auth: { 'x-api-key': process.env.ANTHROPIC_API_KEY } };
+  const oidc = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
+  if (oidc) return { via: 'gateway', url: GATEWAY + '/v1/messages', model: MODEL_GATEWAY, auth: { authorization: 'Bearer ' + oidc } };
+  return null;
+}
+
 const send = (res, code, body) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(body)); };
 
 module.exports = async function handler(req, res) {
@@ -79,7 +96,8 @@ module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') { res.statusCode = ok ? 204 : 403; return res.end(); }
   if (!ok) return send(res, 403, { error: 'origen', message: 'Este sitio no puede usar la IA del plano.' });
   if (req.method !== 'POST') return send(res, 405, { error: 'metodo', message: 'Usa POST.' });
-  if (!process.env.ANTHROPIC_API_KEY) return send(res, 503, { error: 'sin_llave', message: 'La IA del plano todavía no está conectada.' });
+  const ia = acceso(req);
+  if (!ia) return send(res, 503, { error: 'sin_llave', message: 'La IA del plano todavía no está conectada.' });
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'x').split(',')[0].trim();
   if (!allowHit(ip)) return send(res, 429, { error: 'limite', message: 'Ya se crearon varios planos seguidos. Intenta de nuevo en un rato.' });
 
@@ -99,16 +117,18 @@ module.exports = async function handler(req, res) {
   content.push({ type: 'text', text: prompt(fotos.length, pista) });
 
   try {
-    const r = await fetch(API + '/v1/messages', {
+    const r = await fetch(ia.url, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: MODEL, max_tokens: MAX_TOKENS, output_config: { effort: ESFUERZO }, messages: [{ role: 'user', content }] }),
+      headers: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01', ...ia.auth },
+      body: JSON.stringify({ model: ia.model, max_tokens: MAX_TOKENS, output_config: { effort: ESFUERZO }, messages: [{ role: 'user', content }] }),
       signal: AbortSignal.timeout(TIEMPO_IA),
     });
     const data = await r.json().catch(() => null);
     if (!r.ok) {
-      const type = data && data.error && data.error.type;
-      console.error('plano: error de la API', r.status, type || '');
+      const err = (data && data.error) || {}, type = err.type || '';
+      console.error('plano: error de la API', ia.via, r.status, type, String(err.message || '').slice(0, 300));
+      const saldo = r.status === 402 || /insufficient|credit|balance|billing|payment/i.test(type + ' ' + (err.message || ''));
+      if (saldo) return send(res, 502, { error: 'saldo', message: 'La IA del plano se quedó sin saldo. Mientras tanto, arma el plano a mano con Agregar mesa.' });
       const busy = r.status === 429 || r.status === 529 || type === 'overloaded_error' || type === 'rate_limit_error';
       return send(res, busy ? 429 : 502, { error: 'ia', message: busy ? 'La IA está ocupada en este momento. Intenta de nuevo en un rato.' : 'La IA no pudo leer las fotos. Intenta de nuevo.' });
     }
@@ -117,7 +137,7 @@ module.exports = async function handler(req, res) {
     const text = ((data && data.content) || []).filter(b => b && b.type === 'text').map(b => b.text).join('');
     const plan = fin === 'refusal' ? null : extractJson(text);
     const u = (data && data.usage) || {};
-    console.log(JSON.stringify({ plano: plan ? 'ok' : 'sin_formato', fin, fotos: fotos.length, entrada: u.input_tokens, salida: u.output_tokens, modelo: MODEL, esfuerzo: ESFUERZO }));
+    console.log(JSON.stringify({ plano: plan ? 'ok' : 'sin_formato', fin, fotos: fotos.length, entrada: u.input_tokens, salida: u.output_tokens, via: ia.via, modelo: ia.model, esfuerzo: ESFUERZO }));
     if (fin === 'refusal') return send(res, 502, { error: 'rechazo', message: 'La IA no pudo trabajar con estas fotos. Prueba con otras fotos del salón.' });
     if (!plan && fin === 'max_tokens') return send(res, 502, { error: 'incompleto', message: 'La IA no alcanzó a terminar el plano. Prueba con menos fotos.' });
     if (!plan) return send(res, 502, { error: 'formato', message: 'La IA respondió algo que no es un plano. Intenta de nuevo.' });

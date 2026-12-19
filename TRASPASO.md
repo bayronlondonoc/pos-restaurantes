@@ -32,8 +32,8 @@ La carpeta `Proyectos IA/POS Restaurantes` del computador era una copia, no un c
 
 ## Qué falta, en orden
 
-1. **Conectar la llave de la IA.** Bayron crea una llave nueva (`mise-plano`) en platform.claude.com/settings/keys y la guarda en Vercel como variable Secret `ANTHROPIC_API_KEY` (Production). Luego hay que volver a desplegar. La llave nunca va en el código ni en el chat. Ponerle tope de gasto mensual en la consola.
-2. **Verificar en vivo.** `POST https://mise-pos-medellin.vercel.app/api/plano` con `{}` debe dar 400 `fotos` cuando la llave esté (hoy da 503 `sin_llave`). Después, prueba real con fotos de un salón y ajuste del pedido a la IA si hace falta.
+1. **IA conectada por AI Gateway (19 de diciembre de 2026).** La llave de Anthropic nunca llegó a Vercel, así que la función entra por AI Gateway con el token OIDC de Vercel, sin llave, y cobra del saldo de AI Gateway del equipo. Falta ponerle presupuesto (budget) en AI Gateway. Si algún día se guarda `ANTHROPIC_API_KEY` en Vercel (Production, Sensitive) y se vuelve a desplegar, la función pasa sola a la API directa y cobra la consola de Claude. La llave nunca va en el código ni en el chat.
+2. **Verificar en vivo.** `POST https://mise-pos-medellin.vercel.app/api/plano` con `{}` debe dar 400 `fotos` (503 `sin_llave` significa que no hay ni llave ni token). Después, prueba real con fotos de un salón y ajuste del pedido a la IA si hace falta.
 3. **Fase 2: varios equipos con Supabase** (salón, cocina y caja en equipos distintos). Ver la sección en `CLAUDE.md`. Es lo que bloquea la prueba real con el restaurante.
 4. **Limitar planos por restaurante** cuando haya usuarios (Supabase), en lugar de por conexión.
 5. Después: proveedor DIAN, Bre-B con QR, datáfono, WhatsApp, Rappi y DiDi Food.

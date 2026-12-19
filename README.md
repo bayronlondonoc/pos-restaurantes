@@ -26,11 +26,11 @@ Se publican desde el repositorio `bayronlondonoc/pos-restaurantes` (GitHub Pages
 ## Conectar la IA del plano (Vercel)
 
 1. En Vercel, crea un proyecto nuevo importando el repositorio `bayronlondonoc/pos-restaurantes`, con la carpeta raíz (Root Directory) vacía. No necesita comando de build.
-2. En la consola de Claude (platform.claude.com) crea una llave de API y ponle un límite de gasto mensual.
-3. En el proyecto de Vercel agrega la variable de entorno `ANTHROPIC_API_KEY` con esa llave y vuelve a desplegar.
+2. No hace falta llave: en Vercel la función entra a Claude por AI Gateway con el token OIDC que Vercel le pone a cada pedido, y cobra del saldo de AI Gateway del equipo. Ponle un presupuesto (budget) al proyecto en AI Gateway.
+3. Si prefieres que cobre la consola de Claude, crea una llave en platform.claude.com con límite de gasto, guárdala en Vercel como `ANTHROPIC_API_KEY` y vuelve a desplegar: la llave directa tiene prioridad.
 4. Mise queda en `https://<proyecto>.vercel.app/app/` con la IA funcionando. Para que también funcione desde GitHub Pages, pon el dominio del proyecto en `app/config.js` (`window.MISE_API`).
 
-Variables opcionales: `MISE_ORIGINS` (sitios que pueden usar la función, por defecto GitHub Pages de Bayron), `MISE_PLANO_MODEL` (por defecto `claude-sonnet-5-5`) y `MISE_PLANO_POR_HORA` (planos por hora desde una misma conexión, por defecto 12).
+Variables opcionales: `MISE_ORIGINS` (sitios que pueden usar la función, por defecto GitHub Pages de Bayron), `MISE_PLANO_MODEL` (por defecto `claude-sonnet-5-5`), `MISE_PLANO_MODEL_GATEWAY` (por defecto `anthropic/claude-sonnet-5.5`), `MISE_PLANO_ESFUERZO` (por defecto `medium`) y `MISE_PLANO_POR_HORA` (planos por hora desde una misma conexión, por defecto 12).
 
 ## Cómo abrirlo en local
 
